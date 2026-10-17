@@ -10,13 +10,16 @@ export async function POST(req: NextRequest) {
     const signature = req.headers.get("x-razorpay-signature") || "";
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || "";
 
-    // 1. Verify Webhook Signature if secret is configured
-    if (webhookSecret) {
-      const isValid = verifyRazorpayWebhookSignature(rawBody, signature, webhookSecret);
-      if (!isValid) {
-        console.error("[Razorpay Webhook] Invalid HMAC signature received.");
-        return NextResponse.json({ error: "Invalid webhook signature." }, { status: 400 });
-      }
+    // 1. Verify Webhook Signature (Fail Closed: Reject if secret is missing or signature invalid)
+    if (!webhookSecret) {
+      console.error("[Razorpay Webhook] RAZORPAY_WEBHOOK_SECRET is not configured on the server.");
+      return NextResponse.json({ error: "Webhook configuration error." }, { status: 500 });
+    }
+
+    const isValid = verifyRazorpayWebhookSignature(rawBody, signature, webhookSecret);
+    if (!isValid) {
+      console.error("[Razorpay Webhook] Invalid HMAC signature received.");
+      return NextResponse.json({ error: "Invalid webhook signature." }, { status: 400 });
     }
 
     const payload = JSON.parse(rawBody);

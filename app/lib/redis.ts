@@ -1,5 +1,13 @@
 import IORedis from "ioredis";
 
-export const redisConnection = new IORedis(process.env.REDIS_URL!, {
-  maxRetriesPerRequest: null,
-});
+const globalForRedis = globalThis as unknown as { redisConnection: IORedis };
+
+export const redisConnection =
+  globalForRedis.redisConnection ??
+  new IORedis(process.env.REDIS_URL || "redis://localhost:6379", {
+    maxRetriesPerRequest: null,
+  });
+
+if (process.env.NODE_ENV !== "production") {
+  globalForRedis.redisConnection = redisConnection;
+}

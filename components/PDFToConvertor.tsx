@@ -340,10 +340,7 @@ export default function PDFToConvertor() {
           formData.append("files", overlayFile, "watermark.pdf");
         } else if (values.selectedFormatId === "stamp") {
           // Stamp requires a second PDF file uploaded by the user
-          const stampInput = document.querySelector<HTMLInputElement>(
-            "input[type=file][accept='.pdf,application/pdf']",
-          );
-          const stampFile = stampInput?.files?.[0];
+          const stampFile = pdfStore.stampFile;
           if (!stampFile) {
             setError("Please upload a stamp PDF file.");
             return;

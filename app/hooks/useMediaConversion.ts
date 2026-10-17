@@ -100,11 +100,17 @@ export function useMediaConversion(onSuccess?: () => void) {
             } else if (event.type === "done") {
               setProgress({ percent: 100, fps: "—", speed: "—", stage: "Done!" });
 
-              // Decode base64 payload to binary blob
-              const binary = atob(event.base64);
-              const bytes = new Uint8Array(binary.length);
-              for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-              const blob = new Blob([bytes], { type: event.mimeType });
+              let blob: Blob;
+              if (event.downloadUrl) {
+                const fileRes = await fetch(event.downloadUrl);
+                blob = await fileRes.blob();
+              } else {
+                // Decode base64 payload to binary blob
+                const binary = atob(event.base64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                blob = new Blob([bytes], { type: event.mimeType });
+              }
 
               setDownloadBlob(blob);
               setDownloadFileName(event.filename);

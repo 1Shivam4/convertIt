@@ -93,26 +93,33 @@ model Job {
   updatedAt    DateTime     @updatedAt
   files        File[]
   conversions  Conversion[]
+
+  @@index([status])
+  @@index([userId, createdAt])
 }
 
 model File {
   id        String   @id @default(cuid())
   jobId     String
-  job       Job      @relation(fields: [jobId], references: [id])
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
   path      String
   size      Int
   mimeType  String
   createdAt DateTime @default(now())
+
+  @@index([jobId])
 }
 
 model Conversion {
   id         String    @id @default(cuid())
   jobId      String
-  job       Job      @relation(fields: [jobId], references: [id])
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
   engine     String
   startedAt  DateTime?
   finishedAt DateTime?
   error      String?
+
+  @@index([jobId])
 }
 
 model ApiKey {

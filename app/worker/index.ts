@@ -108,13 +108,22 @@ export const conversionWorker = new Worker<ConversionJobPayload>(
         const blob = new Blob([new Uint8Array(inputBuffer)]);
         formData.append("files", blob, fileName || `file.${sourceFormat}`);
 
-        const gotenbergRes = await fetch(new URL(targetPath, gotenbergUrl).toString(), {
-          method: "POST",
-          body: formData,
-        });
+        let gotenbergRes: Response | null = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          gotenbergRes = await fetch(new URL(targetPath, gotenbergUrl).toString(), {
+            method: "POST",
+            body: formData,
+          });
+          if (gotenbergRes.status === 503 && attempt < 3) {
+            console.warn(`[Conversion Worker] Gotenberg busy (HTTP 503). Retrying in ${attempt * 1500}ms...`);
+            await new Promise((r) => setTimeout(r, attempt * 1500));
+            continue;
+          }
+          break;
+        }
 
-        if (!gotenbergRes.ok) {
-          throw new Error(`Gotenberg engine error: HTTP ${gotenbergRes.status}`);
+        if (!gotenbergRes || !gotenbergRes.ok) {
+          throw new Error(`Gotenberg engine error: HTTP ${gotenbergRes?.status || "offline"}`);
         }
 
         const arrayBuf = await gotenbergRes.arrayBuffer();

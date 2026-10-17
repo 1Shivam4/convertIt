@@ -90,9 +90,15 @@ export async function getPresignedDownloadUrl({
 
 import fs from "fs";
 import path from "path";
+import os from "os";
 
-// Local storage fallback directory (used when R2 credentials fail or in local development)
-const LOCAL_STORAGE_DIR = path.join(process.cwd(), ".storage");
+// Local storage fallback directory (uses os.tmpdir in serverless/Vercel/Lambda to avoid EROFS read-only crashes)
+const isServerless = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY
+);
+const LOCAL_STORAGE_DIR =
+  process.env.LOCAL_STORAGE_DIR ||
+  (isServerless ? path.join(os.tmpdir(), "convertit_storage") : path.join(process.cwd(), ".storage"));
 
 function getLocalFilePath(key: string): string {
   const safeKey = key.replace(/^[/\\]+/, "").replace(/\.\./g, "");

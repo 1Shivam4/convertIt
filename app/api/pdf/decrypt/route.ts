@@ -1,16 +1,16 @@
 import { writeFile, unlink, readFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
-import { exec } from "child_process";
+import { execFile } from "child_process";
 import { promisify } from "util";
 import { randomUUID } from "crypto";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 // Node's child_process strips PATH — explicitly include standard bin dirs
 const EXEC_ENV = {
   ...process.env,
-  PATH: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+  PATH: process.env.PATH ? `${process.env.PATH}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin` : "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
 };
 
 export async function POST(req: Request) {
@@ -32,11 +32,11 @@ export async function POST(req: Request) {
     const buffer = Buffer.from(await file.arrayBuffer());
     await writeFile(inputPath, buffer);
 
-    // Run qpdf to decrypt — user must supply the correct password
-    const safePassword = password.replace(/'/g, "'\\''");
-    const { stderr } = await execAsync(
-      `qpdf --decrypt --password='${safePassword}' '${inputPath}' '${outputPath}'`,
-      { env: EXEC_ENV }
+    // Run qpdf securely without shell interpretation
+    const { stderr } = await execFileAsync(
+      "qpdf",
+      ["--decrypt", `--password=${password}`, inputPath, outputPath],
+      { env: EXEC_ENV, timeout: 30000 }
     );
 
     if (stderr && stderr.trim().length > 0) {

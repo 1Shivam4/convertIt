@@ -187,15 +187,34 @@ export async function POST(req: Request) {
           },
         );
 
-        // Send the converted file as base64 in the final SSE event
-        const base64 = outputBuffer.toString("base64");
-        sendEvent(controller, {
-          type: "done",
-          base64,
-          filename: downloadFileName,
-          mimeType,
-          bytes: outputBuffer.byteLength,
-        });
+        // If file is large (> 25MB) and S3/R2 storage is available, upload directly and emit downloadUrl
+        const r2Available = Boolean(process.env.S3_ENDPOINT && process.env.S3_ACCESS_KEY_ID);
+        if (outputBuffer.byteLength > 25 * 1024 * 1024 && r2Available) {
+          const { uploadBufferToR2, getPresignedDownloadUrl } = await import("@/app/lib/s3");
+          const storageKey = `media_outputs/${Date.now()}_${downloadFileName}`;
+          await uploadBufferToR2(outputBuffer, storageKey, mimeType);
+          const downloadUrl = await getPresignedDownloadUrl({
+            key: storageKey,
+            downloadName: downloadFileName,
+            expiresInSeconds: 3600,
+          });
+          sendEvent(controller, {
+            type: "done",
+            downloadUrl,
+            filename: downloadFileName,
+            mimeType,
+            bytes: outputBuffer.byteLength,
+          });
+        } else {
+          const base64 = outputBuffer.toString("base64");
+          sendEvent(controller, {
+            type: "done",
+            base64,
+            filename: downloadFileName,
+            mimeType,
+            bytes: outputBuffer.byteLength,
+          });
+        }
         controller.close();
       } catch (err: any) {
         sendEvent(controller, {

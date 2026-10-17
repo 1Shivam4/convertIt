@@ -36,8 +36,10 @@ function getTodayDateString(): string {
 /** Extract client IP or session user identifier */
 export function getClientIdentifier(req: NextRequest, userId?: string | null): string {
   if (userId) return `usr_${userId}`;
+  const cfIp = req.headers.get("cf-connecting-ip");
+  const realIp = req.headers.get("x-real-ip");
   const forwarded = req.headers.get("x-forwarded-for");
-  const ip = forwarded ? forwarded.split(",")[0].trim() : "anonymous_client";
+  const ip = cfIp || realIp || (forwarded ? forwarded.split(",")[0].trim() : "anonymous_client");
   return `ip_${ip}`;
 }
 
