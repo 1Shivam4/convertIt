@@ -7,23 +7,26 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "250mb",
     },
   },
-  // Keep heavy server-only packages out of the browser/Edge bundle
-  serverExternalPackages: [
-    "bullmq",
-    "ioredis",
-    "sharp",
-    "ffmpeg-static",
-    "@cantoo/pdf-lib",
-    "@prisma/adapter-pg",
-    "@prisma/adapter-neon",
-    "pg",
-    "@valkey/valkey-glide",
-  ],
+  // Decoupled from heavy backend-only packages - Next.js is pure frontend presentation layer
+  serverExternalPackages: [],
   allowedDevOrigins: [
     "threefold-expand-unclasp.ngrok-free.dev",
     "*.ngrok-free.dev",
     "*.ngrok.io",
   ],
+  async rewrites() {
+    const backendUrl = process.env.BACKEND_API_URL || "http://localhost:8080";
+    return {
+      beforeFiles: [
+        {
+          source: "/api/:path*",
+          destination: `${backendUrl}/api/:path*`,
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async redirects() {
     return [
       {
@@ -37,52 +40,116 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: "/tools/convert-image",
-        destination: "/images-convert",
+        source: "/tools/pdf-to-word",
+        destination: "/pdf",
         permanent: true,
       },
       {
-        source: "/tools/compress-image",
-        destination: "/images-convert",
+        source: "/tools/pdf-to-excel",
+        destination: "/pdf",
+        permanent: true,
+      },
+      {
+        source: "/tools/pdf-to-powerpoint",
+        destination: "/pdf",
+        permanent: true,
+      },
+      {
+        source: "/tools/word-to-pdf",
+        destination: "/pdf",
+        permanent: true,
+      },
+      {
+        source: "/tools/excel-to-pdf",
+        destination: "/pdf",
+        permanent: true,
+      },
+      {
+        source: "/tools/powerpoint-to-pdf",
+        destination: "/pdf",
+        permanent: true,
+      },
+      {
+        source: "/tools/merge-pdf",
+        destination: "/pdf/merge",
+        permanent: true,
+      },
+      {
+        source: "/tools/split-pdf",
+        destination: "/pdf/split",
+        permanent: true,
+      },
+      {
+        source: "/tools/compress-pdf",
+        destination: "/pdf/compress",
+        permanent: true,
+      },
+      {
+        source: "/tools/protect-pdf",
+        destination: "/pdf/protect",
+        permanent: true,
+      },
+      {
+        source: "/tools/unlock-pdf",
+        destination: "/pdf/unlock",
+        permanent: true,
+      },
+      {
+        source: "/tools/rotate-pdf",
+        destination: "/pdf/rotate",
+        permanent: true,
+      },
+      {
+        source: "/tools/watermark-pdf",
+        destination: "/pdf/watermark",
+        permanent: true,
+      },
+      {
+        source: "/tools/pdf-converter",
+        destination: "/pdf",
         permanent: true,
       },
       {
         source: "/tools/image",
-        destination: "/images-convert",
+        destination: "/image",
+        permanent: true,
+      },
+      {
+        source: "/tools/convert-image",
+        destination: "/image",
+        permanent: true,
+      },
+      {
+        source: "/tools/compress-image",
+        destination: "/image/compress",
+        permanent: true,
+      },
+      {
+        source: "/tools/media",
+        destination: "/media",
         permanent: true,
       },
       {
         source: "/tools/convert-media",
-        destination: "/tools/media",
+        destination: "/media",
+        permanent: true,
+      },
+      {
+        source: "/tools/compress-media",
+        destination: "/media/compress",
+        permanent: true,
+      },
+      {
+        source: "/tools/convert-audio",
+        destination: "/media",
         permanent: true,
       },
       {
         source: "/tools/convert-video",
-        destination: "/tools/media",
+        destination: "/media",
         permanent: true,
       },
     ];
-  },
-  webpack(config, { isServer }) {
-    if (!isServer) {
-      // Tell webpack to ignore node: scheme imports in the client bundle.
-      // These come from server-only packages that should never be in client code.
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        // node: built-ins — mark as false so webpack emits an empty stub
-        diagnostics_channel: false,
-        async_hooks: false,
-        perf_hooks: false,
-        stream: false,
-        net: false,
-        tls: false,
-        crypto: false,
-        fs: false,
-        path: false,
-        os: false,
-      };
-    }
-    return config;
   },
 };
 
