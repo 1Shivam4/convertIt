@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CloudUpload, FileText, Wrench, SlidersHorizontal, Zap } from "lucide-react";
@@ -10,12 +12,17 @@ import FormatTabContent from "./FormatTabContent";
 import ToolsTabContent from "./ToolsTabContent";
 import AdjustmentsTabContent from "./AdjustmentsTabContent";
 
+const VALID_IMAGE_FORMATS = [
+  "jpg", "jpeg", "png", "webp", "avif", "gif", "tiff", "bmp", "ico", "svg", "heic", "heif",
+];
+
 export default function TypeSelectionColumn() {
   const {
     files,
     activeTab,
     setActiveTab,
     selectedFormatId,
+    setSelectedFormatId,
     quality,
     width,
     height,
@@ -28,6 +35,21 @@ export default function TypeSelectionColumn() {
     useBackgroundColor,
     backgroundColor,
   } = useImageConversionStore();
+
+  const searchParams = useSearchParams();
+  const toolParam = searchParams.get("tool");
+
+  useEffect(() => {
+    if (!toolParam) return;
+    if (toolParam === "compress-image") {
+      setActiveTab("adjustments");
+      return;
+    }
+    if (VALID_IMAGE_FORMATS.includes(toolParam.toLowerCase())) {
+      setSelectedFormatId(toolParam.toLowerCase());
+      setActiveTab("format");
+    }
+  }, [toolParam, setSelectedFormatId, setActiveTab]);
 
   const { convertImages, isPending } = useImageConversion();
 
@@ -62,7 +84,7 @@ export default function TypeSelectionColumn() {
       className="h-full flex flex-col min-h-0 studio-card p-4 sm:p-5 overflow-hidden"
     >
       {/* Header */}
-      <div className="flex items-center gap-3 shrink-0 pb-3 sm:pb-4 border-b border-white/8">
+      <div className="flex items-center gap-3 shrink-0 pb-3 sm:pb-4 border-b border-border">
         <div className="studio-badge-step">
           <CloudUpload className="w-4 h-4" />
         </div>
@@ -75,14 +97,14 @@ export default function TypeSelectionColumn() {
       {/* Scrollable Column Body */}
       <div className="flex-1 min-h-0 overflow-y-auto studio-scrollbar pt-3 pb-8 space-y-4">
         {/* 3 Segmented Tabs */}
-        <div className="grid grid-cols-3 gap-1 p-1 bg-white/[0.03] border border-white/8 rounded-xl">
+        <div className="grid grid-cols-3 gap-1 p-1 bg-muted/40 border border-border rounded-xl">
           <button
             type="button"
             onClick={() => setActiveTab("format")}
             className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               activeTab === "format"
                 ? "bg-red-600 text-white shadow-md shadow-red-600/30"
-                : "text-slate-400 hover:text-white"
+                : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
@@ -94,7 +116,7 @@ export default function TypeSelectionColumn() {
             className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               activeTab === "tools"
                 ? "bg-red-600 text-white shadow-md shadow-red-600/30"
-                : "text-slate-400 hover:text-white"
+                : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
             }`}
           >
             <Wrench className="w-3.5 h-3.5" />
@@ -106,7 +128,7 @@ export default function TypeSelectionColumn() {
             className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               activeTab === "adjustments"
                 ? "bg-red-600 text-white shadow-md shadow-red-600/30"
-                : "text-slate-400 hover:text-white"
+                : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -131,7 +153,7 @@ export default function TypeSelectionColumn() {
       </div>
 
       {/* Sticky Bottom Convert CTA */}
-      <div className="pt-3 pb-1 border-t border-white/8 shrink-0 bg-[#0d1117]">
+      <div className="pt-3 pb-1 border-t border-border shrink-0 bg-card">
         <button
           type="submit"
           disabled={isPending || files.length === 0}

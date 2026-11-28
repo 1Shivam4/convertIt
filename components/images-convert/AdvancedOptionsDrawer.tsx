@@ -32,14 +32,14 @@ export default function AdvancedOptionsDrawer() {
   } = useImageConversionStore();
 
   return (
-    <div className="border border-white/8 rounded-xl overflow-hidden bg-white/[0.015]">
+    <div className="border border-border rounded-xl overflow-hidden bg-muted/20">
       <button
         type="button"
         onClick={toggleShowAdvanced}
-        className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/[0.02] transition-colors cursor-pointer"
+        className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-foreground hover:bg-accent/60 transition-colors cursor-pointer"
       >
         <span className="flex items-center gap-2">
-          <Settings className="w-3.5 h-3.5 text-red-400" />
+          <Settings className="w-3.5 h-3.5 text-red-500" />
           Advanced Options
         </span>
         <ChevronDown
@@ -50,11 +50,11 @@ export default function AdvancedOptionsDrawer() {
       </button>
 
       {showAdvanced && (
-        <div className="p-4 pt-1 border-t border-white/8 space-y-4">
+        <div className="p-4 pt-1 border-t border-border space-y-4">
           {/* Quality Slider with DaisyUI Range */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-300">Quality (1% - 100%)</span>
+              <span className="text-muted-foreground">Quality (1% - 100%)</span>
               <span className="badge badge-outline badge-error badge-sm font-mono font-bold">
                 {quality}%
               </span>
@@ -71,7 +71,7 @@ export default function AdvancedOptionsDrawer() {
 
           {/* Resize Options with DaisyUI Select */}
           <div className="space-y-1.5">
-            <span className="text-xs text-slate-300">Resize (optional)</span>
+            <span className="text-xs text-muted-foreground">Resize (optional)</span>
             <div className="grid grid-cols-3 gap-2">
               <input
                 type="number"
@@ -83,7 +83,7 @@ export default function AdvancedOptionsDrawer() {
                     height
                   )
                 }
-                className="input input-bordered input-xs w-full bg-black/50 border-white/10 text-white placeholder-slate-500 focus:border-red-500"
+                className="input input-bordered input-xs w-full bg-background border-border text-foreground placeholder:text-muted-foreground focus:border-red-500"
               />
               <input
                 type="number"
@@ -95,15 +95,15 @@ export default function AdvancedOptionsDrawer() {
                     e.target.value ? parseInt(e.target.value, 10) : null
                   )
                 }
-                className="input input-bordered input-xs w-full bg-black/50 border-white/10 text-white placeholder-slate-500 focus:border-red-500"
+                className="input input-bordered input-xs w-full bg-background border-border text-foreground placeholder:text-muted-foreground focus:border-red-500"
               />
               <select
                 value={fitMode}
                 onChange={(e) => setFitMode(e.target.value as any)}
-                className="select select-bordered select-xs w-full bg-black/50 border-white/10 text-white focus:border-red-500 cursor-pointer"
+                className="select select-bordered select-xs w-full bg-background border-border text-foreground focus:border-red-500 cursor-pointer"
               >
                 {IMAGE_FIT_MODES.map((mode) => (
-                  <option key={mode.id} value={mode.id} className="bg-[#0d1117]">
+                  <option key={mode.id} value={mode.id} className="bg-popover text-popover-foreground">
                     {mode.label}
                   </option>
                 ))}
@@ -112,16 +112,16 @@ export default function AdvancedOptionsDrawer() {
           </div>
 
           {/* Transformations with DaisyUI Toggles & Tooltips */}
-          <div className="space-y-2 pt-1 border-t border-white/8">
-            <span className="text-xs text-slate-300 block">Transformations</span>
+          <div className="space-y-2 pt-1 border-t border-border">
+            <span className="text-xs text-muted-foreground block">Transformations</span>
             <div className="grid grid-cols-2 gap-2 text-xs">
               {/* Rotate */}
-              <div className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5">
-                <span className="text-slate-400">Rotate ({rotateAngle}°)</span>
+              <div className="flex items-center justify-between p-2 rounded-lg bg-card border border-border">
+                <span className="text-foreground">Rotate ({rotateAngle}°)</span>
                 <button
                   type="button"
                   onClick={cycleRotateAngle}
-                  className="btn btn-ghost btn-xs p-1 text-white hover:bg-white/10"
+                  className="btn btn-ghost btn-xs p-1 text-foreground hover:bg-accent"
                   title="Cycle rotation"
                 >
                   <RotateCw className="w-3.5 h-3.5" />
@@ -129,8 +129,8 @@ export default function AdvancedOptionsDrawer() {
               </div>
 
               {/* Grayscale with DaisyUI Toggle */}
-              <label className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5 cursor-pointer hover:bg-white/[0.02] transition-colors">
-                <span className="text-slate-400">Grayscale</span>
+              <label className="flex items-center justify-between p-2 rounded-lg bg-card border border-border cursor-pointer hover:bg-accent/50 transition-colors">
+                <span className="text-foreground">Grayscale</span>
                 <input
                   type="checkbox"
                   checked={grayscale}
@@ -140,8 +140,8 @@ export default function AdvancedOptionsDrawer() {
               </label>
 
               {/* Horizontal Flip with DaisyUI Toggle */}
-              <label className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5 cursor-pointer hover:bg-white/[0.02] transition-colors">
-                <span className="text-slate-400">Horizontal Flip</span>
+              <label className="flex items-center justify-between p-2 rounded-lg bg-card border border-border cursor-pointer hover:bg-accent/50 transition-colors">
+                <span className="text-foreground">Horizontal Flip</span>
                 <input
                   type="checkbox"
                   checked={flipHorizontal}
@@ -151,9 +151,9 @@ export default function AdvancedOptionsDrawer() {
               </label>
 
               {/* Strip EXIF with DaisyUI Toggle */}
-              <label className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5 cursor-pointer hover:bg-white/[0.02] transition-colors">
+              <label className="flex items-center justify-between p-2 rounded-lg bg-card border border-border cursor-pointer hover:bg-accent/50 transition-colors">
                 <div className="tooltip tooltip-right" data-tip="Remove private GPS & camera metadata">
-                  <span className="text-slate-400">Strip EXIF</span>
+                  <span className="text-foreground">Strip EXIF</span>
                 </div>
                 <input
                   type="checkbox"
@@ -164,8 +164,8 @@ export default function AdvancedOptionsDrawer() {
               </label>
 
               {/* Vertical Flip with DaisyUI Toggle */}
-              <label className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5 cursor-pointer hover:bg-white/[0.02] transition-colors">
-                <span className="text-slate-400">Vertical Flip</span>
+              <label className="flex items-center justify-between p-2 rounded-lg bg-card border border-border cursor-pointer hover:bg-accent/50 transition-colors">
+                <span className="text-foreground">Vertical Flip</span>
                 <input
                   type="checkbox"
                   checked={flipVertical}
@@ -175,7 +175,7 @@ export default function AdvancedOptionsDrawer() {
               </label>
 
               {/* Background Color with DaisyUI Toggle */}
-              <div className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5">
+              <div className="flex items-center justify-between p-2 rounded-lg bg-card border border-border">
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -183,7 +183,7 @@ export default function AdvancedOptionsDrawer() {
                     onChange={(e) => setUseBackgroundColor(e.target.checked)}
                     className="toggle toggle-error toggle-xs"
                   />
-                  <span className="text-slate-400 text-[11px]">BG Color</span>
+                  <span className="text-foreground text-[11px]">BG Color</span>
                 </label>
                 <div className="flex items-center gap-1.5">
                   <input

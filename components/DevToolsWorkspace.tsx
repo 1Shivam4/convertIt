@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Code,
   FileCode,
@@ -46,9 +47,25 @@ const SAMPLE_CSV = `id,name,role,tier
 2,Alex,Developer,STANDARD
 3,Sam,Designer,FREE`;
 
+const VALID_DEV_TABS: ToolTab[] = ["json-yaml", "csv-json", "base64", "url", "hash"];
+
 export default function DevToolsWorkspace() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const toolParam = searchParams.get("tool");
   const [activeTab, setActiveTab] = useState<ToolTab>("json-yaml");
   const [copied, setCopied] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (toolParam && VALID_DEV_TABS.includes(toolParam as ToolTab)) {
+      setActiveTab(toolParam as ToolTab);
+    }
+  }, [toolParam]);
+
+  const handleSelectTab = (tabId: ToolTab) => {
+    setActiveTab(tabId);
+    router.replace(`/developer?tool=${tabId}`, { scroll: false });
+  };
 
   // ── Tab 1: JSON ⇋ YAML State ──
   const [jsonYamlDirection, setJsonYamlDirection] = useState<"json2yaml" | "yaml2json">("json2yaml");
@@ -113,7 +130,7 @@ export default function DevToolsWorkspace() {
   return (
     <div className="w-full max-w-6xl mx-auto space-y-6">
       {/* Navigation Pills */}
-      <div className="flex flex-wrap items-center justify-center gap-2 p-1.5 bg-[#131722]/80 border border-white/10 rounded-2xl backdrop-blur-xl">
+      <div className="flex flex-wrap items-center justify-center gap-2 p-1.5 bg-card/80 border border-border rounded-2xl backdrop-blur-xl text-card-foreground">
         {[
           { id: "json-yaml", label: "JSON ⇋ YAML", icon: <FileCode className="w-4 h-4" /> },
           { id: "csv-json", label: "CSV ⇋ JSON", icon: <Table className="w-4 h-4" /> },
@@ -125,11 +142,11 @@ export default function DevToolsWorkspace() {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as ToolTab)}
+              onClick={() => handleSelectTab(tab.id as ToolTab)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 isActive
                   ? "bg-red-600 text-white shadow-lg shadow-red-600/25"
-                  : "text-slate-400 hover:text-white hover:bg-white/5"
+                  : "text-muted-foreground hover:text-foreground hover:bg-accent"
               }`}
             >
               {tab.icon}
@@ -140,13 +157,13 @@ export default function DevToolsWorkspace() {
       </div>
 
       {/* Main Workspace Card */}
-      <div className="bg-[#131722]/80 border border-white/10 rounded-3xl p-6 md:p-8 backdrop-blur-xl shadow-2xl space-y-6">
+      <div className="bg-card/90 border border-border rounded-3xl p-6 md:p-8 backdrop-blur-xl shadow-2xl space-y-6 text-card-foreground">
         {/* ── 1. JSON ⇋ YAML ── */}
         {activeTab === "json-yaml" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-white">
+                <span className="text-sm font-bold text-foreground">
                   {jsonYamlDirection === "json2yaml" ? "JSON to YAML" : "YAML to JSON"}
                 </span>
                 <button
@@ -154,7 +171,7 @@ export default function DevToolsWorkspace() {
                     setJsonYamlDirection((prev) => (prev === "json2yaml" ? "yaml2json" : "json2yaml"));
                     if (jsonYamlResult.data) setJsonYamlInput(jsonYamlResult.data);
                   }}
-                  className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all cursor-pointer"
+                  className="p-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-foreground border border-border transition-all cursor-pointer"
                   title="Swap direction"
                 >
                   <ArrowRightLeft className="w-3.5 h-3.5" />
@@ -164,13 +181,13 @@ export default function DevToolsWorkspace() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setJsonYamlInput(SAMPLE_JSON)}
-                  className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-xs font-medium transition-all"
+                  className="px-3 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-foreground border border-border text-xs font-medium transition-all cursor-pointer"
                 >
                   Load Sample
                 </button>
                 <button
                   onClick={() => setJsonYamlInput("")}
-                  className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-xs font-medium transition-all"
+                  className="px-3 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-muted-foreground hover:text-foreground border border-border text-xs font-medium transition-all cursor-pointer"
                 >
                   Clear
                 </button>
@@ -179,27 +196,27 @@ export default function DevToolsWorkspace() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-400">
+                <label className="text-xs font-semibold text-muted-foreground">
                   {jsonYamlDirection === "json2yaml" ? "Input JSON" : "Input YAML"}
                 </label>
                 <textarea
                   value={jsonYamlInput}
                   onChange={(e) => setJsonYamlInput(e.target.value)}
                   placeholder="Paste or type content here..."
-                  className="w-full h-80 bg-[#0b0d11] border border-white/10 rounded-2xl p-4 text-xs font-mono text-white focus:outline-none focus:border-red-500 transition-all resize-none"
+                  className="w-full h-80 bg-background border border-border rounded-2xl p-4 text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500 transition-all resize-none"
                   spellCheck={false}
                 />
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-400">
+                  <label className="text-xs font-semibold text-muted-foreground">
                     {jsonYamlDirection === "json2yaml" ? "Output YAML" : "Output JSON"}
                   </label>
                   {jsonYamlResult.success && jsonYamlResult.data && (
                     <button
                       onClick={() => handleCopy(jsonYamlResult.data!, "json-yaml")}
-                      className="inline-flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 font-medium cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs text-red-500 hover:text-red-400 font-medium cursor-pointer"
                     >
                       {copied === "json-yaml" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       Copy Result
@@ -207,14 +224,14 @@ export default function DevToolsWorkspace() {
                   )}
                 </div>
 
-                <div className="relative w-full h-80 bg-[#0b0d11] border border-white/10 rounded-2xl p-4 overflow-auto">
+                <div className="relative w-full h-80 bg-muted/40 border border-border rounded-2xl p-4 overflow-auto">
                   {!jsonYamlResult.success ? (
-                    <div className="flex items-center gap-2 text-xs text-red-400 font-mono">
+                    <div className="flex items-center gap-2 text-xs text-red-500 font-mono">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       {jsonYamlResult.error}
                     </div>
                   ) : (
-                    <pre className="text-xs font-mono text-emerald-400 whitespace-pre">
+                    <pre className="text-xs font-mono text-emerald-600 dark:text-emerald-400 whitespace-pre">
                       {jsonYamlResult.data || "// Converted output appears here"}
                     </pre>
                   )}
@@ -227,9 +244,9 @@ export default function DevToolsWorkspace() {
         {/* ── 2. CSV ⇋ JSON ── */}
         {activeTab === "csv-json" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-white">
+                <span className="text-sm font-bold text-foreground">
                   {csvJsonDirection === "csv2json" ? "CSV to JSON" : "JSON to CSV"}
                 </span>
                 <button
@@ -237,7 +254,7 @@ export default function DevToolsWorkspace() {
                     setCsvJsonDirection((prev) => (prev === "csv2json" ? "json2csv" : "csv2json"));
                     if (csvJsonResult.data) setCsvJsonInput(csvJsonResult.data);
                   }}
-                  className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all cursor-pointer"
+                  className="p-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-foreground border border-border transition-all cursor-pointer"
                   title="Swap direction"
                 >
                   <ArrowRightLeft className="w-3.5 h-3.5" />
@@ -246,7 +263,7 @@ export default function DevToolsWorkspace() {
                 <select
                   value={csvDelimiter}
                   onChange={(e) => setCsvDelimiter(e.target.value)}
-                  className="bg-[#0b0d11] border border-white/10 text-slate-300 text-xs rounded-lg px-2.5 py-1 focus:outline-none"
+                  className="bg-background border border-border text-foreground text-xs rounded-lg px-2.5 py-1 focus:outline-none"
                 >
                   <option value=",">Comma (,)</option>
                   <option value=";">Semicolon (;)</option>
@@ -258,13 +275,13 @@ export default function DevToolsWorkspace() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setCsvJsonInput(SAMPLE_CSV)}
-                  className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-xs font-medium transition-all"
+                  className="px-3 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-foreground border border-border text-xs font-medium transition-all cursor-pointer"
                 >
                   Load Sample
                 </button>
                 <button
                   onClick={() => setCsvJsonInput("")}
-                  className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-xs font-medium transition-all"
+                  className="px-3 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-muted-foreground hover:text-foreground border border-border text-xs font-medium transition-all cursor-pointer"
                 >
                   Clear
                 </button>
@@ -273,27 +290,27 @@ export default function DevToolsWorkspace() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-400">
+                <label className="text-xs font-semibold text-muted-foreground">
                   {csvJsonDirection === "csv2json" ? "Input CSV Table" : "Input JSON Array"}
                 </label>
                 <textarea
                   value={csvJsonInput}
                   onChange={(e) => setCsvJsonInput(e.target.value)}
                   placeholder="Paste table or JSON array..."
-                  className="w-full h-80 bg-[#0b0d11] border border-white/10 rounded-2xl p-4 text-xs font-mono text-white focus:outline-none focus:border-red-500 transition-all resize-none"
+                  className="w-full h-80 bg-background border border-border rounded-2xl p-4 text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500 transition-all resize-none"
                   spellCheck={false}
                 />
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-400">
+                  <label className="text-xs font-semibold text-muted-foreground">
                     {csvJsonDirection === "csv2json" ? "Output JSON" : "Output CSV"}
                   </label>
                   {csvJsonResult.success && csvJsonResult.data && (
                     <button
                       onClick={() => handleCopy(csvJsonResult.data!, "csv-json")}
-                      className="inline-flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 font-medium cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs text-red-500 hover:text-red-400 font-medium cursor-pointer"
                     >
                       {copied === "csv-json" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       Copy Result
@@ -301,14 +318,14 @@ export default function DevToolsWorkspace() {
                   )}
                 </div>
 
-                <div className="relative w-full h-80 bg-[#0b0d11] border border-white/10 rounded-2xl p-4 overflow-auto">
+                <div className="relative w-full h-80 bg-muted/40 border border-border rounded-2xl p-4 overflow-auto">
                   {!csvJsonResult.success ? (
-                    <div className="flex items-center gap-2 text-xs text-red-400 font-mono">
+                    <div className="flex items-center gap-2 text-xs text-red-500 font-mono">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       {csvJsonResult.error}
                     </div>
                   ) : (
-                    <pre className="text-xs font-mono text-cyan-400 whitespace-pre">
+                    <pre className="text-xs font-mono text-cyan-600 dark:text-cyan-400 whitespace-pre">
                       {csvJsonResult.data || "// Converted data appears here"}
                     </pre>
                   )}
@@ -321,12 +338,12 @@ export default function DevToolsWorkspace() {
         {/* ── 3. Base64 ── */}
         {activeTab === "base64" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
-              <div className="flex items-center gap-2 bg-[#0b0d11] p-1 rounded-xl border border-white/10">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
+              <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-xl border border-border">
                 <button
                   onClick={() => setBase64Mode("encode")}
                   className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    base64Mode === "encode" ? "bg-red-600 text-white" : "text-slate-400 hover:text-white"
+                    base64Mode === "encode" ? "bg-red-600 text-white" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   Encode to Base64
@@ -334,7 +351,7 @@ export default function DevToolsWorkspace() {
                 <button
                   onClick={() => setBase64Mode("decode")}
                   className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    base64Mode === "decode" ? "bg-red-600 text-white" : "text-slate-400 hover:text-white"
+                    base64Mode === "decode" ? "bg-red-600 text-white" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   Decode Base64
@@ -343,7 +360,7 @@ export default function DevToolsWorkspace() {
 
               <button
                 onClick={() => setBase64Input("")}
-                className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-xs font-medium transition-all"
+                className="px-3 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-muted-foreground hover:text-foreground border border-border text-xs font-medium transition-all cursor-pointer"
               >
                 Clear
               </button>
@@ -351,27 +368,27 @@ export default function DevToolsWorkspace() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-400">
+                <label className="text-xs font-semibold text-muted-foreground">
                   {base64Mode === "encode" ? "Plain Text / Input" : "Base64 String"}
                 </label>
                 <textarea
                   value={base64Input}
                   onChange={(e) => setBase64Input(e.target.value)}
                   placeholder="Enter text to process..."
-                  className="w-full h-80 bg-[#0b0d11] border border-white/10 rounded-2xl p-4 text-xs font-mono text-white focus:outline-none focus:border-red-500 transition-all resize-none"
+                  className="w-full h-80 bg-background border border-border rounded-2xl p-4 text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500 transition-all resize-none"
                   spellCheck={false}
                 />
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-400">
+                  <label className="text-xs font-semibold text-muted-foreground">
                     {base64Mode === "encode" ? "Base64 Encoded" : "Decoded Text"}
                   </label>
                   {base64Result.success && base64Result.data && (
                     <button
                       onClick={() => handleCopy(base64Result.data!, "base64")}
-                      className="inline-flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 font-medium cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs text-red-500 hover:text-red-400 font-medium cursor-pointer"
                     >
                       {copied === "base64" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       Copy Result
@@ -379,14 +396,14 @@ export default function DevToolsWorkspace() {
                   )}
                 </div>
 
-                <div className="relative w-full h-80 bg-[#0b0d11] border border-white/10 rounded-2xl p-4 overflow-auto">
+                <div className="relative w-full h-80 bg-muted/40 border border-border rounded-2xl p-4 overflow-auto">
                   {!base64Result.success ? (
-                    <div className="flex items-center gap-2 text-xs text-red-400 font-mono">
+                    <div className="flex items-center gap-2 text-xs text-red-500 font-mono">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       {base64Result.error}
                     </div>
                   ) : (
-                    <pre className="text-xs font-mono text-amber-400 whitespace-pre-wrap break-all">
+                    <pre className="text-xs font-mono text-amber-600 dark:text-amber-400 whitespace-pre-wrap break-all">
                       {base64Result.data || "// Base64 output appears here"}
                     </pre>
                   )}
@@ -399,12 +416,12 @@ export default function DevToolsWorkspace() {
         {/* ── 4. URL Encode / Decode ── */}
         {activeTab === "url" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
-              <div className="flex items-center gap-2 bg-[#0b0d11] p-1 rounded-xl border border-white/10">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
+              <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-xl border border-border">
                 <button
                   onClick={() => setUrlMode("encode")}
                   className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    urlMode === "encode" ? "bg-red-600 text-white" : "text-slate-400 hover:text-white"
+                    urlMode === "encode" ? "bg-red-600 text-white" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   URL Encode
@@ -412,7 +429,7 @@ export default function DevToolsWorkspace() {
                 <button
                   onClick={() => setUrlMode("decode")}
                   className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    urlMode === "decode" ? "bg-red-600 text-white" : "text-slate-400 hover:text-white"
+                    urlMode === "decode" ? "bg-red-600 text-white" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   URL Decode
@@ -421,7 +438,7 @@ export default function DevToolsWorkspace() {
 
               <button
                 onClick={() => setUrlInput("")}
-                className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-xs font-medium transition-all"
+                className="px-3 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-muted-foreground hover:text-foreground border border-border text-xs font-medium transition-all cursor-pointer"
               >
                 Clear
               </button>
@@ -429,27 +446,27 @@ export default function DevToolsWorkspace() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-400">
+                <label className="text-xs font-semibold text-muted-foreground">
                   {urlMode === "encode" ? "Raw URL / Text" : "Encoded URL"}
                 </label>
                 <textarea
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
                   placeholder="Enter URL to encode or decode..."
-                  className="w-full h-80 bg-[#0b0d11] border border-white/10 rounded-2xl p-4 text-xs font-mono text-white focus:outline-none focus:border-red-500 transition-all resize-none"
+                  className="w-full h-80 bg-background border border-border rounded-2xl p-4 text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500 transition-all resize-none"
                   spellCheck={false}
                 />
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-400">
+                  <label className="text-xs font-semibold text-muted-foreground">
                     {urlMode === "encode" ? "Encoded Result" : "Decoded Result"}
                   </label>
                   {urlResult.success && urlResult.data && (
                     <button
                       onClick={() => handleCopy(urlResult.data!, "url")}
-                      className="inline-flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 font-medium cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs text-red-500 hover:text-red-400 font-medium cursor-pointer"
                     >
                       {copied === "url" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       Copy Result
@@ -457,14 +474,14 @@ export default function DevToolsWorkspace() {
                   )}
                 </div>
 
-                <div className="relative w-full h-80 bg-[#0b0d11] border border-white/10 rounded-2xl p-4 overflow-auto">
+                <div className="relative w-full h-80 bg-muted/40 border border-border rounded-2xl p-4 overflow-auto">
                   {!urlResult.success ? (
-                    <div className="flex items-center gap-2 text-xs text-red-400 font-mono">
+                    <div className="flex items-center gap-2 text-xs text-red-500 font-mono">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       {urlResult.error}
                     </div>
                   ) : (
-                    <pre className="text-xs font-mono text-sky-400 whitespace-pre-wrap break-all">
+                    <pre className="text-xs font-mono text-sky-600 dark:text-sky-400 whitespace-pre-wrap break-all">
                       {urlResult.data || "// URL output appears here"}
                     </pre>
                   )}
@@ -477,26 +494,26 @@ export default function DevToolsWorkspace() {
         {/* ── 5. Hash Generator ── */}
         {activeTab === "hash" && (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
-              <span className="text-sm font-bold text-white">Cryptographic Hash Generator</span>
-              <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
+              <span className="text-sm font-bold text-foreground">Cryptographic Hash Generator</span>
+              <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
                 <input
                   type="checkbox"
                   checked={hashUppercase}
                   onChange={(e) => setHashUppercase(e.target.checked)}
-                  className="rounded border-white/20 bg-[#0b0d11] text-red-600 focus:ring-red-500"
+                  className="rounded border-border bg-background text-red-600 focus:ring-red-500"
                 />
                 Uppercase Hashes
               </label>
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-400">Input String</label>
+              <label className="text-xs font-semibold text-muted-foreground">Input String</label>
               <textarea
                 value={hashInput}
                 onChange={(e) => setHashInput(e.target.value)}
                 placeholder="Type or paste any text to hash..."
-                className="w-full h-24 bg-[#0b0d11] border border-white/10 rounded-2xl p-4 text-xs font-mono text-white focus:outline-none focus:border-red-500 transition-all resize-none"
+                className="w-full h-24 bg-background border border-border rounded-2xl p-4 text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500 transition-all resize-none"
                 spellCheck={false}
               />
             </div>
@@ -508,23 +525,23 @@ export default function DevToolsWorkspace() {
                 { name: "SHA-256", hash: hashOutputs.sha256, tag: "256-bit (Standard)" },
                 { name: "SHA-512", hash: hashOutputs.sha512, tag: "512-bit (High Security)" },
               ].map((item) => (
-                <div key={item.name} className="p-4 rounded-2xl bg-[#0b0d11] border border-white/10 space-y-2">
+                <div key={item.name} className="p-4 rounded-2xl bg-muted/30 border border-border space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-white">{item.name}</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-slate-400 font-mono">
+                      <span className="text-xs font-bold text-foreground">{item.name}</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted border border-border text-muted-foreground font-mono">
                         {item.tag}
                       </span>
                     </div>
                     <button
                       onClick={() => handleCopy(item.hash, item.name)}
-                      className="inline-flex items-center gap-1 text-xs text-red-400 hover:text-red-300 font-medium cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs text-red-500 hover:text-red-400 font-medium cursor-pointer"
                     >
                       {copied === item.name ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                       Copy
                     </button>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-[#131722] font-mono text-[11px] text-emerald-400 break-all select-all">
+                  <div className="p-2.5 rounded-xl bg-background border border-border font-mono text-[11px] text-emerald-600 dark:text-emerald-400 break-all select-all">
                     {item.hash}
                   </div>
                 </div>

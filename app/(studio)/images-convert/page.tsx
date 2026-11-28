@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { Suspense } from "react";
 import ImagesConvertStudio from "@/components/studios/ImagesConvertStudio";
 
 export const metadata: Metadata = {
@@ -16,5 +17,18 @@ export const metadata: Metadata = {
 };
 
 export default function ImagesConvertPage() {
-  return <ImagesConvertStudio />;
+  return (
+    <Suspense
+      fallback={
+        <div className="w-full h-full flex items-center justify-center bg-background text-muted-foreground">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-8 h-8 rounded-full border-2 border-red-500 border-t-transparent animate-spin" />
+            <p className="text-xs font-mono">Loading Image Studio...</p>
+          </div>
+        </div>
+      }
+    >
+      <ImagesConvertStudio />
+    </Suspense>
+  );
 }

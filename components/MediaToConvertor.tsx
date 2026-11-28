@@ -38,13 +38,13 @@ export default function MediaToConvertor() {
       {file && (
         <>
           {/* Step 2: Format + Options */}
-          <div className="bg-white/[0.03] border border-white/10 rounded-2xl overflow-hidden">
+          <div className="bg-card border border-border rounded-2xl overflow-hidden text-card-foreground">
             {/* Section header */}
-            <div className="px-5 py-4 border-b border-white/8 flex items-center gap-3">
+            <div className="px-5 py-4 border-b border-border flex items-center gap-3">
               <div className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-[11px] font-bold text-white shrink-0">
                 2
               </div>
-              <span className="text-sm font-semibold text-white">
+              <span className="text-sm font-semibold text-foreground">
                 {isAudioOnlyFile
                   ? "Choose Output Format"
                   : "Choose Output Format & Settings"}
@@ -57,7 +57,7 @@ export default function MediaToConvertor() {
             </div>
 
             {/* Options */}
-            <div className="border-t border-white/8 p-5">
+            <div className="border-t border-border p-5">
               <MediaToolOptions isAudioOnlyFile={isAudioOnlyFile} />
             </div>
           </div>

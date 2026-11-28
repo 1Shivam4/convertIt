@@ -9,7 +9,7 @@ export default function NavbarAuth() {
 
   if (isPending) {
     return (
-      <div className="w-16 h-8 bg-white/5 rounded-md animate-pulse shrink-0" />
+      <div className="w-16 h-8 bg-muted rounded-md animate-pulse shrink-0" />
     );
   }
 
@@ -18,7 +18,7 @@ export default function NavbarAuth() {
       <div className="flex items-center gap-3">
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-2 text-xs font-semibold bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-500/30 px-3 py-1.5 rounded-lg transition-all"
+          className="inline-flex items-center gap-2 text-xs font-semibold bg-red-600/20 hover:bg-red-600/30 text-red-500 border border-red-500/30 px-3 py-1.5 rounded-lg transition-all"
         >
           <LayoutDashboard className="w-3.5 h-3.5" />
           Dashboard
@@ -27,7 +27,7 @@ export default function NavbarAuth() {
         <button
           type="button"
           onClick={() => signOut()}
-          className="p-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
+          className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg transition-colors"
           title="Sign Out"
         >
           <LogOut className="w-4 h-4" />
@@ -40,7 +40,7 @@ export default function NavbarAuth() {
     <div className="flex items-center gap-3">
       <Link
         href="/sign-in"
-        className="text-xs font-medium text-slate-300 hover:text-white transition-colors px-3 py-1.5"
+        className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors px-3 py-1.5"
       >
         Sign in
       </Link>

@@ -111,7 +111,7 @@ export default function PDFUploadColumn() {
   return (
     <section className="h-full flex flex-col min-h-0 studio-card p-4 sm:p-5 overflow-hidden">
       {/* ── Column Header ─────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between shrink-0 pb-3 sm:pb-4 border-b border-white/8">
+      <div className="flex items-center justify-between shrink-0 pb-3 sm:pb-4 border-b border-border">
         <div className="flex items-center gap-3">
           <div className="studio-badge-step">
             <FileText className="w-4 h-4" />
@@ -132,7 +132,7 @@ export default function PDFUploadColumn() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={stage === "converting"}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 transition-colors flex items-center gap-1"
+              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-secondary hover:bg-secondary/80 text-foreground border border-border transition-colors flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add</span>
@@ -141,7 +141,7 @@ export default function PDFUploadColumn() {
               type="button"
               onClick={clearFiles}
               disabled={stage === "converting"}
-              className="p-1 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+              className="p-1 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
               title="Clear all files"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -182,14 +182,14 @@ export default function PDFUploadColumn() {
               <CloudUpload className="w-7 h-7" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-white">
+              <p className="text-sm font-semibold text-foreground">
                 Drag &amp; drop PDF or documents here
               </p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Supports PDF, Word (DOCX), Excel (XLSX), PPTX, Text, and Markdown
               </p>
             </div>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-medium text-slate-300">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs font-medium text-foreground">
               <span>Browse files from device</span>
             </div>
           </div>
@@ -197,22 +197,22 @@ export default function PDFUploadColumn() {
           <>
             {/* Active Document Card Preview */}
             {activeFile && (
-              <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-3">
+              <div className="p-3.5 rounded-xl bg-card border border-border space-y-3 shadow-sm">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-red-600/20 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-red-600/15 border border-red-500/30 flex items-center justify-center text-red-500 shrink-0">
                       <FileText className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <h4 className="text-xs font-bold text-white truncate max-w-[200px]" title={activeFile.name}>
+                      <h4 className="text-xs font-bold text-foreground truncate max-w-[200px]" title={activeFile.name}>
                         {activeFile.name}
                       </h4>
-                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
+                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-muted-foreground">
                         <span>{formatFileSize(activeFile.size)}</span>
                         {pageCount !== null && (
                           <>
                             <span>•</span>
-                            <span className="text-red-400 font-medium">{pageCount} page{pageCount > 1 ? "s" : ""}</span>
+                            <span className="text-red-500 font-medium">{pageCount} page{pageCount > 1 ? "s" : ""}</span>
                           </>
                         )}
                       </div>
@@ -223,10 +223,10 @@ export default function PDFUploadColumn() {
                     <button
                       type="button"
                       onClick={() => setShowPageGrid(!showPageGrid)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all flex items-center gap-1 ${
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all flex items-center gap-1 cursor-pointer ${
                         showPageGrid
                           ? "bg-red-600 text-white border-red-500"
-                          : "bg-white/5 text-slate-300 hover:text-white border-white/10"
+                          : "bg-secondary text-foreground hover:bg-secondary/80 border-border"
                       }`}
                     >
                       <Layers className="w-3.5 h-3.5" />
@@ -290,24 +290,24 @@ export default function PDFUploadColumn() {
                       onClick={() => setSelectedIndex(idx)}
                       className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 cursor-pointer transition-all ${
                         isSelected
-                          ? "bg-red-500/10 border-red-500/40 text-white"
-                          : "bg-white/[0.02] border-white/8 text-slate-300 hover:border-white/20 hover:bg-white/[0.04]"
+                          ? "bg-red-500/10 border-red-500/40 text-foreground"
+                          : "bg-card border-border text-foreground hover:border-red-500/30 hover:bg-accent/40"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="text-[11px] font-mono text-slate-500 w-4 text-center shrink-0">
+                        <span className="text-[11px] font-mono text-muted-foreground w-4 text-center shrink-0">
                           {idx + 1}
                         </span>
                         <FileText
                           className={`w-4 h-4 shrink-0 ${
-                            isSelected ? "text-red-400" : "text-slate-400"
+                            isSelected ? "text-red-500" : "text-muted-foreground"
                           }`}
                         />
                         <div className="min-w-0">
-                          <p className="text-xs font-medium truncate max-w-[190px]">
+                          <p className="text-xs font-medium truncate max-w-[190px] text-foreground">
                             {f.name}
                           </p>
-                          <p className="text-[10px] text-slate-400">
+                          <p className="text-[10px] text-muted-foreground">
                             {formatFileSize(f.size)}
                           </p>
                         </div>
@@ -320,7 +320,7 @@ export default function PDFUploadColumn() {
                           removeFile(idx);
                         }}
                         disabled={stage === "converting"}
-                        className="p-1 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors shrink-0"
+                        className="p-1 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors shrink-0 cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -334,9 +334,9 @@ export default function PDFUploadColumn() {
       </div>
 
       {/* ── Footer Plan Note ───────────────────────────────────────────── */}
-      <div className="shrink-0 pt-3 border-t border-white/8 text-[11px] text-slate-400 flex items-center justify-between">
-        <span>Tier: <strong className="text-slate-200">{planLimits.label}</strong></span>
-        <span>Max file: <strong className="text-slate-200">{formatFileSize(planLimits.maxFileSizeBytes)}</strong></span>
+      <div className="shrink-0 pt-3 border-t border-border text-[11px] text-muted-foreground flex items-center justify-between">
+        <span>Tier: <strong className="text-foreground">{planLimits.label}</strong></span>
+        <span>Max file: <strong className="text-foreground">{formatFileSize(planLimits.maxFileSizeBytes)}</strong></span>
       </div>
     </section>
   );

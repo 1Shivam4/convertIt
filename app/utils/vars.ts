@@ -44,7 +44,7 @@ export const navbarItems: NavbarItemsProps[] = [
       },
       {
         name: "Word to PDF",
-        location: "/pdf",
+        location: "/pdf?tool=pdf",
         icon: "/icons/word_2_pdf.svg",
         description: "Convert Word documents into PDF",
       },
@@ -56,7 +56,7 @@ export const navbarItems: NavbarItemsProps[] = [
       },
       {
         name: "PPT to PDF",
-        location: "/pdf",
+        location: "/pdf?tool=pdf",
         icon: "/icons/ppt_2_pdf.svg",
         description: "Convert PowerPoint slides into PDF",
       },
@@ -68,7 +68,7 @@ export const navbarItems: NavbarItemsProps[] = [
       },
       {
         name: "Excel to PDF",
-        location: "/pdf",
+        location: "/pdf?tool=pdf",
         icon: "/icons/excel_2_pdf.svg",
         description: "Convert Excel spreadsheets into PDF",
       },
@@ -130,25 +130,25 @@ export const navbarItems: NavbarItemsProps[] = [
     itemsList: [
       {
         name: "Convert Video (MP4/WebM)",
-        location: "/tools/media?tool=mp4",
+        location: "/media?tool=mp4",
         icon: "/icons/video.svg",
         description: "Transcode video files to MP4, WebM, MOV, and MKV",
       },
       {
         name: "Extract Audio (MP3/WAV)",
-        location: "/tools/media?tool=mp3",
+        location: "/media?tool=mp3",
         icon: "/icons/video.svg",
         description: "Extract clean audio tracks from video files",
       },
       {
         name: "Video to Animated GIF",
-        location: "/tools/media?tool=gif",
+        location: "/media?tool=gif",
         icon: "/icons/video.svg",
         description: "Convert video clips into animated GIFs",
       },
       {
         name: "Compress Video",
-        location: "/tools/media?tool=compress-video",
+        location: "/media?tool=compress-video",
         icon: "/icons/compress.svg",
         description: "Reduce video bitrates and file sizes efficiently",
       },
@@ -161,31 +161,31 @@ export const navbarItems: NavbarItemsProps[] = [
     itemsList: [
       {
         name: "JSON ⇋ YAML",
-        location: "/tools/developer",
+        location: "/developer?tool=json-yaml",
         icon: "/icons/yaml.svg",
         description: "Convert and validate JSON and YAML data",
       },
       {
         name: "CSV ⇋ JSON",
-        location: "/tools/developer",
+        location: "/developer?tool=csv-json",
         icon: "/icons/csv.svg",
         description: "Convert tabular CSV data to JSON array",
       },
       {
         name: "Base64 Encoder / Decoder",
-        location: "/tools/developer",
+        location: "/developer?tool=base64",
         icon: "/icons/json.svg",
         description: "Encode text and files to Base64 format",
       },
       {
         name: "URL Encoder / Decoder",
-        location: "/tools/developer",
+        location: "/developer?tool=url",
         icon: "/icons/html_to_pdf.svg",
         description: "Encode and decode URI strings and query params",
       },
       {
         name: "Hash Generator",
-        location: "/tools/developer",
+        location: "/developer?tool=hash",
         icon: "/icons/file_lock.svg",
         description: "Compute MD5, SHA-1, SHA-256, and SHA-512 hashes",
       },
@@ -238,6 +238,24 @@ export const PDF_FORMAT_OPTIONS: PDFFormatOption[] = [
     description: "Optimize PDF structure and reduce file size",
     iconName: "Zap",
     endpoint: "/api/pdf/optimize",
+  },
+  {
+    id: "docx",
+    name: "Word Document",
+    extension: ".docx",
+    category: "document",
+    description: "Convert PDF pages into editable Word (DOCX) document",
+    iconName: "FileText",
+    endpoint: "/api/pdf/convert?target=/forms/libreoffice/convert",
+  },
+  {
+    id: "merge",
+    name: "Merge PDFs",
+    extension: ".pdf",
+    category: "tools",
+    description: "Combine multiple PDF documents into one single file",
+    iconName: "Layers",
+    endpoint: "/api/pdf/merge",
   },
   {
     id: "png",

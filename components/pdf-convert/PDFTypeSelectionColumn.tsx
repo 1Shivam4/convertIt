@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -34,6 +34,7 @@ export default function PDFTypeSelectionColumn() {
     setPdfaVersion,
   } = usePDFConversionStore();
 
+  const router = useRouter();
   const searchParams = useSearchParams();
   const toolParam = searchParams.get("tool");
 
@@ -102,11 +103,11 @@ export default function PDFTypeSelectionColumn() {
       setValue("selectedFormatId", toolParam, { shouldValidate: true });
       setSelectedFormatId(toolParam);
       const target = PDF_FORMAT_OPTIONS.find((f) => f.id === toolParam);
-      if (target) {
+      if (target && activeCategory !== "all" && activeCategory !== target.category) {
         setActiveCategory(target.category as any);
       }
     }
-  }, [toolParam, setValue, setSelectedFormatId, setActiveCategory]);
+  }, [toolParam, activeCategory, setValue, setSelectedFormatId, setActiveCategory]);
 
   // Sync visual page selections with splitSpan form field
   useEffect(() => {
@@ -165,6 +166,7 @@ export default function PDFTypeSelectionColumn() {
   const handleSelectFormat = (fmtId: string) => {
     setValue("selectedFormatId", fmtId, { shouldValidate: true });
     setSelectedFormatId(fmtId);
+    router.replace(`/pdf?tool=${fmtId}`, { scroll: false });
   };
 
   const handleSelectAngle = (angle: "90" | "180" | "270") => {
@@ -183,7 +185,7 @@ export default function PDFTypeSelectionColumn() {
       className="h-full flex flex-col min-h-0 studio-card p-4 sm:p-5 overflow-hidden"
     >
       {/* ── Header ────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between shrink-0 pb-3 sm:pb-4 border-b border-white/8">
+      <div className="flex items-center justify-between shrink-0 pb-3 sm:pb-4 border-b border-border">
         <div className="flex items-center gap-3">
           <div className="studio-badge-step">
             <SlidersHorizontal className="w-4 h-4" />
@@ -194,15 +196,15 @@ export default function PDFTypeSelectionColumn() {
           </div>
         </div>
 
-        <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 bg-white/5 px-2 py-1 rounded-lg border border-white/10">
-          <CornerDownLeft className="w-3 h-3 text-slate-400" />
+        <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2 py-1 rounded-lg border border-border">
+          <CornerDownLeft className="w-3 h-3 text-muted-foreground" />
           <span>Press </span>
-          <kbd className="px-1 py-0.2 bg-white/10 rounded font-mono text-[9px] text-white">Enter</kbd>
+          <kbd className="px-1 py-0.2 bg-muted-foreground/20 rounded font-mono text-[9px] text-foreground">Enter</kbd>
         </div>
       </div>
 
       {/* ── Tabs Navigation ────────────────────────────────────────────── */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/8 shrink-0 my-3">
+      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-muted/40 border border-border shrink-0 my-3">
         {[
           { id: "all", label: "All Tools", icon: Zap },
           { id: "document", label: "Convert", icon: FileText },
@@ -215,8 +217,8 @@ export default function PDFTypeSelectionColumn() {
               key={tab.id}
               type="button"
               onClick={() => setActiveCategory(tab.id as any)}
-              className={`py-1.5 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
-                isActive ? "bg-red-600 text-white shadow-sm" : "text-slate-400 hover:text-white hover:bg-white/5"
+              className={`py-1.5 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                isActive ? "bg-red-600 text-white shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -230,22 +232,22 @@ export default function PDFTypeSelectionColumn() {
       <div className="flex-1 min-h-0 overflow-y-auto studio-scrollbar space-y-4 pr-1">
         {/* Contextual Direction Badge */}
         {activeFile && (
-          <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/10 text-xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-pulse" />
-            <span className="text-slate-300">
+          <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-muted/40 border border-border text-xs">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 animate-pulse" />
+            <span className="text-muted-foreground">
               {isPdf ? (
                 <>
-                  <strong className="text-white">PDF Document Active:</strong> Choose a PDF operation below (Compress,
+                  <strong className="text-foreground">PDF Document Active:</strong> Choose a PDF operation below (Compress,
                   Images, Protect, Rotate, Split)
                 </>
               ) : isDocument ? (
                 <>
-                  <strong className="text-white">{fileExt?.toUpperCase()} Document Active:</strong> Converting directly
+                  <strong className="text-foreground">{fileExt?.toUpperCase()} Document Active:</strong> Converting directly
                   to standard PDF format
                 </>
               ) : (
                 <>
-                  <strong className="text-white">File Active:</strong> Choose your target conversion format
+                  <strong className="text-foreground">File Active:</strong> Choose your target conversion format
                 </>
               )}
             </span>
@@ -262,14 +264,14 @@ export default function PDFTypeSelectionColumn() {
                 type="button"
                 onClick={() => handleSelectFormat(fmt.id)}
                 disabled={isPending}
-                className={`p-2.5 rounded-xl border text-left flex flex-col justify-between transition-all ${
+                className={`p-2.5 rounded-xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
                   isSelected
-                    ? "bg-red-500/10 border-red-500 text-white shadow-md shadow-red-600/10"
-                    : "bg-white/[0.02] border-white/8 text-slate-300 hover:border-white/20 hover:bg-white/[0.04]"
+                    ? "bg-red-500/10 border-red-500 text-foreground shadow-md shadow-red-600/10"
+                    : "bg-card border-border text-foreground hover:border-red-500/30 hover:bg-accent/40"
                 }`}
               >
                 <div className="flex items-center justify-between w-full mb-1.5">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-red-400 font-bold bg-red-500/10 px-1.5 py-0.5 rounded border border-red-500/20">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-red-500 font-bold bg-red-500/10 px-1.5 py-0.5 rounded border border-red-500/20">
                     {fmt.extension || "PDF"}
                   </span>
                   {isSelected && (
@@ -279,8 +281,8 @@ export default function PDFTypeSelectionColumn() {
                   )}
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-white leading-tight">{fmt.name}</h4>
-                  <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5">{fmt.description}</p>
+                  <h4 className="text-xs font-bold text-foreground leading-tight">{fmt.name}</h4>
+                  <p className="text-[10px] text-muted-foreground line-clamp-1 mt-0.5">{fmt.description}</p>
                 </div>
               </button>
             );
@@ -291,29 +293,29 @@ export default function PDFTypeSelectionColumn() {
         )}
 
         {/* Selected Tool Options Panel */}
-        <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-white/5">
-            <span className="text-xs font-bold text-white flex items-center gap-1.5">
+        <div className="p-3.5 rounded-xl bg-card border border-border space-y-3 shadow-sm">
+          <div className="flex items-center justify-between pb-2 border-b border-border">
+            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
               <span>Configuration:</span>
-              <span className="text-red-400">{selectedFormatDef.name}</span>
+              <span className="text-red-500">{selectedFormatDef.name}</span>
             </span>
-            <span className="text-[10px] font-mono text-slate-400">{selectedFormatDef.category}</span>
+            <span className="text-[10px] font-mono text-muted-foreground">{selectedFormatDef.category}</span>
           </div>
 
           {/* Rotate Options */}
           {selectedFormatId === "rotate" && (
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Rotation Angle</label>
+              <label className="text-xs font-medium text-foreground">Rotation Angle</label>
               <div className="grid grid-cols-3 gap-2">
                 {(["90", "180", "270"] as const).map((angle) => (
                   <button
                     key={angle}
                     type="button"
                     onClick={() => handleSelectAngle(angle)}
-                    className={`py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                    className={`py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
                       rotateAngle === angle
                         ? "bg-red-600 text-white border-red-500"
-                        : "bg-white/5 text-slate-300 border-white/10 hover:text-white"
+                        : "bg-secondary text-foreground border-border hover:bg-secondary/80"
                     }`}
                   >
                     {angle}°
@@ -321,7 +323,7 @@ export default function PDFTypeSelectionColumn() {
                 ))}
               </div>
               {errors.rotateAngle && (
-                <p className="text-xs text-red-400">{errors.rotateAngle.message}</p>
+                <p className="text-xs text-red-500 mt-1">{errors.rotateAngle.message}</p>
               )}
             </div>
           )}
@@ -329,17 +331,17 @@ export default function PDFTypeSelectionColumn() {
           {/* Split / Extract Options */}
           {selectedFormatId === "split" && (
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Page Range</label>
+              <label className="text-xs font-medium text-foreground">Page Range</label>
               <input
                 type="text"
                 {...register("splitSpan")}
                 placeholder="e.g. 1-3, 5, 8-10"
-                className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500"
               />
               {errors.splitSpan && (
-                <p className="text-xs text-red-400">{errors.splitSpan.message}</p>
+                <p className="text-xs text-red-500 mt-1">{errors.splitSpan.message}</p>
               )}
-              <p className="text-[10px] text-slate-400">
+              <p className="text-[10px] text-muted-foreground">
                 Or select specific pages in the interactive Pages Grid in column 1.
               </p>
             </div>
@@ -348,15 +350,15 @@ export default function PDFTypeSelectionColumn() {
           {/* Watermark Options */}
           {selectedFormatId === "watermark" && (
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Watermark Text</label>
+              <label className="text-xs font-medium text-foreground">Watermark Text</label>
               <input
                 type="text"
                 {...register("watermarkText")}
                 placeholder="CONFIDENTIAL"
-                className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500"
               />
               {errors.watermarkText && (
-                <p className="text-xs text-red-400">{errors.watermarkText.message}</p>
+                <p className="text-xs text-red-500 mt-1">{errors.watermarkText.message}</p>
               )}
             </div>
           )}
@@ -364,15 +366,15 @@ export default function PDFTypeSelectionColumn() {
           {/* Encrypt Password */}
           {selectedFormatId === "encrypt" && (
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Set Document Password</label>
+              <label className="text-xs font-medium text-foreground">Set Document Password</label>
               <input
                 type="password"
                 {...register("password")}
                 placeholder="Enter password to lock PDF..."
-                className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500"
               />
               {errors.password && (
-                <p className="text-xs text-red-400">{errors.password.message}</p>
+                <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>
               )}
             </div>
           )}
@@ -380,15 +382,15 @@ export default function PDFTypeSelectionColumn() {
           {/* Decrypt Password */}
           {selectedFormatId === "decrypt" && (
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Current PDF Password</label>
+              <label className="text-xs font-medium text-foreground">Current PDF Password</label>
               <input
                 type="password"
                 {...register("password")}
                 placeholder="Enter password to unlock PDF..."
-                className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500"
               />
               {errors.password && (
-                <p className="text-xs text-red-400">{errors.password.message}</p>
+                <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>
               )}
             </div>
           )}
@@ -396,17 +398,17 @@ export default function PDFTypeSelectionColumn() {
           {/* PDF/A Standard */}
           {selectedFormatId === "pdfa" && (
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Archival Standard</label>
+              <label className="text-xs font-medium text-foreground">Archival Standard</label>
               <div className="grid grid-cols-3 gap-2">
                 {(["PDF/A-1b", "PDF/A-2b", "PDF/A-3b"] as const).map((ver) => (
                   <button
                     key={ver}
                     type="button"
                     onClick={() => handleSelectPdfa(ver)}
-                    className={`py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                    className={`py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
                       pdfaVersion === ver
                         ? "bg-red-600 text-white border-red-500"
-                        : "bg-white/5 text-slate-300 border-white/10 hover:text-white"
+                        : "bg-secondary text-foreground border-border hover:bg-secondary/80"
                     }`}
                   >
                     {ver}
@@ -414,7 +416,7 @@ export default function PDFTypeSelectionColumn() {
                 ))}
               </div>
               {errors.pdfaVersion && (
-                <p className="text-xs text-red-400">{errors.pdfaVersion.message}</p>
+                <p className="text-xs text-red-500 mt-1">{errors.pdfaVersion.message}</p>
               )}
             </div>
           )}
@@ -422,15 +424,15 @@ export default function PDFTypeSelectionColumn() {
           {/* HTML to PDF Content */}
           {selectedFormatId === "html-to-pdf" && (
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">HTML Source</label>
+              <label className="text-xs font-medium text-foreground">HTML Source</label>
               <textarea
                 {...register("htmlContent")}
                 rows={4}
                 placeholder="<h1>Hello World</h1><p>Converted via Gotenberg</p>"
-                className="w-full bg-black/40 border border-white/10 rounded-lg p-2.5 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-red-500"
+                className="w-full bg-background border border-border rounded-lg p-2.5 text-xs text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:border-red-500"
               />
               {errors.htmlContent && (
-                <p className="text-xs text-red-400">{errors.htmlContent.message}</p>
+                <p className="text-xs text-red-500 mt-1">{errors.htmlContent.message}</p>
               )}
             </div>
           )}
@@ -438,15 +440,15 @@ export default function PDFTypeSelectionColumn() {
           {/* Markdown to PDF Content */}
           {selectedFormatId === "markdown-to-pdf" && (
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Markdown Source</label>
+              <label className="text-xs font-medium text-foreground">Markdown Source</label>
               <textarea
                 {...register("markdownContent")}
                 rows={4}
                 placeholder="# Document Title&#10;&#10;Write markdown content here..."
-                className="w-full bg-black/40 border border-white/10 rounded-lg p-2.5 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-red-500"
+                className="w-full bg-background border border-border rounded-lg p-2.5 text-xs text-foreground font-mono placeholder:text-muted-foreground focus:outline-none focus:border-red-500"
               />
               {errors.markdownContent && (
-                <p className="text-xs text-red-400">{errors.markdownContent.message}</p>
+                <p className="text-xs text-red-500 mt-1">{errors.markdownContent.message}</p>
               )}
             </div>
           )}
@@ -455,7 +457,7 @@ export default function PDFTypeSelectionColumn() {
           {!["rotate", "split", "watermark", "encrypt", "decrypt", "pdfa", "html-to-pdf", "markdown-to-pdf"].includes(
             selectedFormatId,
           ) && (
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               {selectedFormatDef.description}. Powered by high-speed serverless conversion engine.
             </p>
           )}
@@ -463,7 +465,7 @@ export default function PDFTypeSelectionColumn() {
       </div>
 
       {/* ── Convert Submit Button ──────────────────────────────────────── */}
-      <div className="shrink-0 pt-3 border-t border-white/8">
+      <div className="shrink-0 pt-3 border-t border-border">
         <button
           type="submit"
           disabled={isPending || (!activeFile && selectedFormatId !== "html-to-pdf" && selectedFormatId !== "markdown-to-pdf")}

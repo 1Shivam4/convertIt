@@ -21,9 +21,9 @@ export const metadata: Metadata = {
 
 export default function MediaStudioPage() {
   return (
-    <div className="min-h-screen bg-[#0b0d11] text-white">
+    <div className="min-h-screen bg-background text-foreground">
       {/* ── Studio Hero Header ────────────────────────────────────── */}
-      <div className="relative overflow-hidden border-b border-white/8">
+      <div className="relative overflow-hidden border-b border-border">
         <div className="absolute inset-0 bg-gradient-to-br from-purple-600/10 via-transparent to-pink-600/5 pointer-events-none" />
         <div className="max-w-4xl mx-auto px-6 py-14 text-center relative z-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-semibold mb-5">
@@ -31,10 +31,10 @@ export default function MediaStudioPage() {
             Audio &amp; Video Studio · Powered by FFmpeg
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white mb-3">
+          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground mb-3">
             Audio &amp; Video Studio
           </h1>
-          <p className="text-slate-400 text-base max-w-xl mx-auto">
+          <p className="text-muted-foreground text-base max-w-xl mx-auto">
             High-speed video transcoding, audio extraction, resolution scaling, and timeline clipping
             streamed in real-time.
           </p>

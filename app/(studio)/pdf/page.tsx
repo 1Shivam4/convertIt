@@ -23,7 +23,7 @@ export default function PDFStudioPage() {
   return (
     <Suspense
       fallback={
-        <div className="w-full h-full flex items-center justify-center bg-[#0b0d11] text-slate-400">
+        <div className="w-full h-full flex items-center justify-center bg-background text-muted-foreground">
           <div className="flex flex-col items-center gap-3">
             <div className="w-8 h-8 rounded-full border-2 border-red-500 border-t-transparent animate-spin" />
             <p className="text-xs font-mono">Loading PDF Studio...</p>

@@ -40,24 +40,24 @@ export function MediaConvertButton({ file, onSuccess }: MediaConvertButtonProps)
         {/* Progress bar */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-400 font-medium">{progress.stage}</span>
-            <span className="font-mono font-bold text-indigo-400">{progress.percent}%</span>
+            <span className="text-muted-foreground font-medium">{progress.stage}</span>
+            <span className="font-mono font-bold text-indigo-500">{progress.percent}%</span>
           </div>
-          <div className="w-full h-2 bg-white/8 rounded-full overflow-hidden">
+          <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
             <div
               className="h-full bg-indigo-500 rounded-full transition-all duration-500"
               style={{ width: `${progress.percent}%` }}
             />
           </div>
-          <div className="flex items-center gap-4 text-[11px] text-slate-500">
+          <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
             {progress.fps !== "—" && (
               <span>
-                FPS: <span className="text-slate-400">{progress.fps}</span>
+                FPS: <span className="text-foreground">{progress.fps}</span>
               </span>
             )}
             {progress.speed !== "—" && (
               <span>
-                Speed: <span className="text-slate-400">{progress.speed}</span>
+                Speed: <span className="text-foreground">{progress.speed}</span>
               </span>
             )}
             <span className="ml-auto">
@@ -71,7 +71,7 @@ export function MediaConvertButton({ file, onSuccess }: MediaConvertButtonProps)
         <button
           type="button"
           onClick={cancel}
-          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-red-400 bg-white/[0.03] hover:bg-red-500/8 border border-white/8 hover:border-red-500/20 transition-all cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:text-red-500 bg-muted/40 hover:bg-red-500/10 border border-border hover:border-red-500/20 transition-all cursor-pointer"
         >
           <X className="w-4 h-4" /> Cancel
         </button>
@@ -84,10 +84,10 @@ export function MediaConvertButton({ file, onSuccess }: MediaConvertButtonProps)
     return (
       <div className="space-y-3">
         <div className="flex items-center gap-3 p-3.5 rounded-xl bg-green-600/10 border border-green-500/20">
-          <CheckCircle2 className="w-5 h-5 text-green-400 shrink-0" />
+          <CheckCircle2 className="w-5 h-5 text-green-500 shrink-0" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-white truncate">Conversion complete!</p>
-            <p className="text-xs text-slate-400 mt-0.5 truncate">{downloadFileName}</p>
+            <p className="text-sm font-semibold text-foreground truncate">Conversion complete!</p>
+            <p className="text-xs text-muted-foreground mt-0.5 truncate">{downloadFileName}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -104,7 +104,7 @@ export function MediaConvertButton({ file, onSuccess }: MediaConvertButtonProps)
             onClick={() => {
               if (file) convertMedia(file);
             }}
-            className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:text-white bg-white/[0.05] hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
+            className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-foreground bg-secondary hover:bg-secondary/80 border border-border transition-all cursor-pointer"
           >
             Convert again
           </button>
@@ -117,18 +117,18 @@ export function MediaConvertButton({ file, onSuccess }: MediaConvertButtonProps)
   return (
     <div className="space-y-3">
       {file && (
-        <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/8 text-xs text-slate-500">
+        <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/40 border border-border text-xs text-muted-foreground">
           <span className="flex-1">
             Converting to{" "}
-            <span className="font-semibold text-slate-300">
+            <span className="font-semibold text-foreground">
               {targetFormat?.name ?? selectedFormatId.toUpperCase()}
             </span>
             {targetFormat?.extension && (
-              <span className="ml-1 font-mono text-indigo-400">{targetFormat.extension}</span>
+              <span className="ml-1 font-mono text-indigo-500">{targetFormat.extension}</span>
             )}
           </span>
-          <span className="text-slate-600">·</span>
-          <span className="truncate max-w-[130px] text-slate-400">{file.name}</span>
+          <span className="text-muted-foreground">·</span>
+          <span className="truncate max-w-[130px] text-foreground/80">{file.name}</span>
         </div>
       )}
 

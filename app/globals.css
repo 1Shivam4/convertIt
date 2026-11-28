@@ -11,8 +11,6 @@
 
 @layer base {
   body {
-    background-color: #0b0d11;
-    color: #f3f4f6;
     font-family: var(--font-geist-sans), sans-serif;
     overflow-x: hidden;
     @apply bg-background text-foreground;
@@ -28,8 +26,8 @@
 .bg-grid-pattern {
   background-size: 40px 40px;
   background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(to right, color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 1px);
 }
 
 .glow-red {
@@ -163,19 +161,19 @@
   --secondary-foreground:
     oklch(0.205 0 0);
   --muted:
-    oklch(0.97 0 0);
+    oklch(0.95 0 0);
   --muted-foreground:
-    oklch(0.556 0 0);
+    oklch(0.42 0 0);
   --accent:
-    oklch(0.97 0 0);
+    oklch(0.95 0 0);
   --accent-foreground:
     oklch(0.205 0 0);
   --destructive:
     oklch(0.577 0.245 27.325);
   --border:
-    oklch(0.922 0 0);
+    oklch(0.86 0 0);
   --input:
-    oklch(0.922 0 0);
+    oklch(0.86 0 0);
   --ring:
     oklch(0.708 0 0);
   --chart-1:

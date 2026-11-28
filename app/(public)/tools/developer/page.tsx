@@ -23,9 +23,9 @@ export const metadata: Metadata = {
 
 export default function DeveloperToolsPage() {
   return (
-    <div className="min-h-screen bg-[#0b0d11] text-white">
+    <div className="min-h-screen bg-background text-foreground">
       {/* ── Static Hero Header ──────────────────────────────────── */}
-      <div className="relative overflow-hidden border-b border-white/8">
+      <div className="relative overflow-hidden border-b border-border">
         <div className="absolute inset-0 bg-gradient-to-br from-red-600/10 via-transparent to-blue-600/5 pointer-events-none" />
         <div className="max-w-4xl mx-auto px-6 py-14 text-center relative z-10">
           {/* Engine badge */}
@@ -34,10 +34,10 @@ export default function DeveloperToolsPage() {
             Client-Side Fast &amp; 100% Private
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white mb-3">
+          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground mb-3">
             Developer Utilities &amp; Formats
           </h1>
-          <p className="text-slate-400 text-base max-w-2xl mx-auto">
+          <p className="text-muted-foreground text-base max-w-2xl mx-auto">
             Instant format transforms and cryptographic tools. Convert between JSON, YAML, and CSV,
             encode Base64/URLs, and compute cryptographic hashes directly in your browser.
           </p>

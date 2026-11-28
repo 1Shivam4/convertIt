@@ -27,11 +27,11 @@ export default function AdjustmentsTabContent() {
   return (
     <div className="space-y-4">
       {/* 1. Monochrome / Grayscale Filter */}
-      <div className="p-4 rounded-xl bg-white/[0.02] border border-white/8 space-y-2.5">
+      <div className="p-4 rounded-xl bg-muted/30 border border-border space-y-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Eye className="w-3.5 h-3.5 text-red-400" />
-            <span className="text-xs font-semibold text-white">Monochrome &amp; Grayscale</span>
+            <Eye className="w-3.5 h-3.5 text-red-500" />
+            <span className="text-xs font-semibold text-foreground">Monochrome &amp; Grayscale</span>
           </div>
           <input
             type="checkbox"
@@ -40,17 +40,17 @@ export default function AdjustmentsTabContent() {
             className="toggle toggle-error toggle-xs cursor-pointer"
           />
         </div>
-        <p className="text-[11px] text-slate-400 leading-relaxed">
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
           Transforms color channels into crisp, high-contrast black &amp; white monochrome luminosity.
         </p>
       </div>
 
       {/* 2. Canvas Background Color */}
-      <div className="p-4 rounded-xl bg-white/[0.02] border border-white/8 space-y-3">
+      <div className="p-4 rounded-xl bg-muted/30 border border-border space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Palette className="w-3.5 h-3.5 text-red-400" />
-            <span className="text-xs font-semibold text-white">Canvas Background Color</span>
+            <Palette className="w-3.5 h-3.5 text-red-500" />
+            <span className="text-xs font-semibold text-foreground">Canvas Background Color</span>
           </div>
           <input
             type="checkbox"
@@ -60,14 +60,14 @@ export default function AdjustmentsTabContent() {
           />
         </div>
 
-        <p className="text-[11px] text-slate-400 leading-relaxed">
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
           Replaces alpha transparency with a solid backdrop color when converting PNG or SVG into formats without an alpha channel (like JPG or BMP).
         </p>
 
         {useBackgroundColor && (
-          <div className="pt-2 border-t border-white/5 space-y-2.5 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between bg-black/40 border border-white/10 rounded-lg p-2">
-              <span className="text-xs text-slate-300 font-medium">Selected Color</span>
+          <div className="pt-2 border-t border-border space-y-2.5 animate-in fade-in duration-200">
+            <div className="flex items-center justify-between bg-background border border-border rounded-lg p-2">
+              <span className="text-xs text-foreground font-medium">Selected Color</span>
               <div className="flex items-center gap-2">
                 <input
                   type="color"
@@ -75,7 +75,7 @@ export default function AdjustmentsTabContent() {
                   onChange={(e) => setBackgroundColor(e.target.value)}
                   className="w-6 h-6 rounded cursor-pointer border-none bg-transparent"
                 />
-                <span className="badge badge-neutral badge-sm font-mono text-xs text-white uppercase">
+                <span className="px-2 py-0.5 rounded bg-muted border border-border font-mono text-xs text-foreground uppercase">
                   {backgroundColor}
                 </span>
               </div>
@@ -90,12 +90,12 @@ export default function AdjustmentsTabContent() {
                   onClick={() => setBackgroundColor(swatch.hex)}
                   className={`px-2 py-1 rounded text-[10px] font-medium border flex items-center gap-1.5 transition-all cursor-pointer ${
                     backgroundColor.toLowerCase() === swatch.hex.toLowerCase()
-                      ? "border-red-500 bg-red-500/10 text-white"
-                      : "border-white/8 bg-white/[0.02] text-slate-400 hover:text-white"
+                      ? "border-red-500 bg-red-500/10 text-foreground font-semibold"
+                      : "border-border bg-card text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   <span
-                    className="w-2.5 h-2.5 rounded-full border border-white/20 shrink-0"
+                    className="w-2.5 h-2.5 rounded-full border border-border shrink-0"
                     style={{ backgroundColor: swatch.hex }}
                   />
                   {swatch.label}
@@ -107,11 +107,11 @@ export default function AdjustmentsTabContent() {
       </div>
 
       {/* 3. Image Clarity & Compression */}
-      <div className="p-4 rounded-xl bg-white/[0.02] border border-white/8 space-y-3">
+      <div className="p-4 rounded-xl bg-muted/30 border border-border space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <SunMedium className="w-3.5 h-3.5 text-amber-400" />
-            <span className="text-xs font-semibold text-white">Clarity &amp; Fine-Tuning</span>
+            <SunMedium className="w-3.5 h-3.5 text-amber-500" />
+            <span className="text-xs font-semibold text-foreground">Clarity &amp; Fine-Tuning</span>
           </div>
           <span className="badge badge-outline badge-error badge-xs font-mono font-bold">
             {quality}%
@@ -127,7 +127,7 @@ export default function AdjustmentsTabContent() {
           className="range range-error range-xs w-full cursor-pointer"
         />
 
-        <div className="flex justify-between text-[10px] text-slate-500">
+        <div className="flex justify-between text-[10px] text-muted-foreground">
           <span>Max Compression (Smallest File)</span>
           <span>Maximum Fidelity</span>
         </div>

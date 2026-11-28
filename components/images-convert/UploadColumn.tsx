@@ -177,7 +177,7 @@ export default function UploadColumn() {
       />
 
       {/* Header */}
-      <div className="flex items-center gap-3 shrink-0 pb-3 sm:pb-4 border-b border-white/8">
+      <div className="flex items-center gap-3 shrink-0 pb-3 sm:pb-4 border-b border-border">
         <div className="studio-badge-step">
           <Timer className="w-4 h-4" />
         </div>
@@ -204,7 +204,7 @@ export default function UploadColumn() {
           <div className="w-12 h-12 rounded-full bg-red-600/10 border border-red-500/20 flex items-center justify-center mb-3">
             <CloudUpload className="w-6 h-6 text-red-500" />
           </div>
-          <p className="text-sm font-medium text-slate-300 mb-2">Drag &amp; drop an image here or</p>
+          <p className="text-sm font-medium text-foreground mb-2">Drag &amp; drop an image here or</p>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
@@ -217,13 +217,13 @@ export default function UploadColumn() {
             {["JPG", "JPEG", "PNG", "WEBP", "AVIF", "GIF", "TIFF", "BMP", "ICO", "SVG", "HEIC", "HEIF"].map((badge) => (
               <span
                 key={badge}
-                className="badge badge-neutral badge-xs font-mono text-slate-300 border-white/10"
+                className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-muted text-muted-foreground border border-border"
               >
                 {badge}
               </span>
             ))}
           </div>
-          <p className="text-[10px] text-slate-500 mt-2">
+          <p className="text-[11px] text-muted-foreground mt-2">
             Max batch: <span className="badge badge-outline badge-error badge-xs font-semibold">{maxBatch} images</span> ({planLimits.label} plan)
           </p>
         </div>
@@ -234,7 +234,7 @@ export default function UploadColumn() {
             <div className="flex items-center justify-between">
               <span className="studio-label flex items-center gap-2">
                 Preview
-                <span className="badge badge-neutral badge-sm font-mono border-white/10 text-slate-300">
+                <span className="px-2 py-0.5 rounded-md text-xs font-mono bg-muted border border-border text-foreground">
                   {files.length} {files.length === 1 ? "file" : "files"}
                 </span>
               </span>
@@ -242,7 +242,7 @@ export default function UploadColumn() {
                 <button
                   type="button"
                   onClick={clearFiles}
-                  className="btn btn-ghost btn-xs text-slate-400 hover:text-error gap-1 cursor-pointer"
+                  className="btn btn-ghost btn-xs text-muted-foreground hover:text-error gap-1 cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" />
                   Clear all
@@ -257,7 +257,7 @@ export default function UploadColumn() {
               const isDecodingHeic = activeIsHeic && !effectiveUrl && heicLoading[selectedIndex];
 
               return (
-                <div className="relative bg-white/[0.02] border border-white/10 rounded-xl overflow-hidden group">
+                <div className="relative bg-card border border-border rounded-xl overflow-hidden group">
                   <button
                     type="button"
                     onClick={() => removeFile(selectedIndex)}
@@ -267,7 +267,7 @@ export default function UploadColumn() {
                     <X className="w-3.5 h-3.5" />
                   </button>
 
-                  <div className="relative aspect-video w-full bg-black/40 flex items-center justify-center overflow-hidden">
+                  <div className="relative aspect-video w-full bg-muted flex items-center justify-center overflow-hidden">
                     {effectiveUrl ? (
                       <Image
                         src={effectiveUrl}
@@ -281,14 +281,14 @@ export default function UploadColumn() {
                         {isDecodingHeic ? (
                           <>
                             <span className="loading loading-spinner loading-md text-red-500"></span>
-                            <p className="text-xs text-slate-300 font-medium">Generating HEIC preview…</p>
+                            <p className="text-xs text-muted-foreground font-medium">Generating HEIC preview…</p>
                           </>
                         ) : (
                           <>
-                            <div className="w-10 h-10 rounded-xl bg-red-600/20 border border-red-500/30 flex items-center justify-center text-red-500">
+                            <div className="w-10 h-10 rounded-xl bg-red-600/15 border border-red-500/30 flex items-center justify-center text-red-500">
                               <Sparkles className="w-5 h-5" />
                             </div>
-                            <p className="text-xs text-slate-300 font-medium">Apple HEIC Photo</p>
+                            <p className="text-xs text-foreground font-medium">Apple HEIC Photo</p>
                           </>
                         )}
                         <span className="badge badge-error badge-outline badge-xs font-mono">Ready to convert</span>
@@ -296,14 +296,14 @@ export default function UploadColumn() {
                     ) : null}
                   </div>
 
-                  <div className="p-3 bg-white/[0.02] border-t border-white/8 flex items-center justify-between text-xs">
-                    <span className="text-slate-200 font-medium truncate max-w-[150px]" title={activeFile.name}>
+                  <div className="p-3 bg-card border-t border-border flex items-center justify-between text-xs">
+                    <span className="text-foreground font-medium truncate max-w-[150px]" title={activeFile.name}>
                       {activeFile.name}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <span className="badge badge-ghost badge-xs font-mono">{formatFileSize(activeFile.size)}</span>
                       {imageMetaMap[selectedIndex] && (
-                        <span className="badge badge-outline badge-xs font-mono text-slate-400">
+                        <span className="badge badge-outline badge-xs font-mono text-muted-foreground">
                           {imageMetaMap[selectedIndex].width} × {imageMetaMap[selectedIndex].height}
                         </span>
                       )}

@@ -5,12 +5,15 @@ import Link from "next/link";
 
 export default function SupportConversions() {
   return (
-    <div className="space-y-8">
-      <div className="text-center space-y-2">
-        <h2 className="text-2xl sm:text-3xl font-bold text-white">
-          Supported Conversions & Tools
+    <div className="space-y-10 sm:space-y-12">
+      <div className="text-center space-y-3">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 text-xs font-semibold uppercase tracking-wider">
+          <span>Comprehensive Format Hub</span>
+        </div>
+        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+          Supported Conversions &amp; Tools
         </h2>
-        <p className="text-slate-400 text-sm sm:text-base max-w-xl mx-auto">
+        <p className="text-muted-foreground text-sm sm:text-base max-w-xl mx-auto">
           Everything you need to convert, compress, and edit files right in your
           browser.
         </p>
@@ -20,7 +23,7 @@ export default function SupportConversions() {
         {navbarItems.map((category) => (
           <div
             key={category.name}
-            className="bg-[#121622]/80 border border-white/10 rounded-2xl p-6 flex flex-col justify-between hover:border-red-500/40 hover:bg-[#151a28] transition-all group"
+            className="bg-card border border-border rounded-2xl p-6 flex flex-col justify-between hover:border-red-500/40 hover:bg-accent/40 transition-all group shadow-sm text-card-foreground"
           >
             <div>
               <div className="flex items-center gap-3 mb-4">
@@ -34,10 +37,10 @@ export default function SupportConversions() {
                   />
                 </div>
                 <div>
-                  <h3 className="font-bold text-white text-lg">
+                  <h3 className="font-bold text-foreground text-lg">
                     {category.name} Tools
                   </h3>
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-muted-foreground">
                     {category.itemsList.length} popular formats
                   </span>
                 </div>
@@ -48,28 +51,23 @@ export default function SupportConversions() {
                   <li key={tool.name}>
                     <Link
                       href={tool.location}
-                      className="flex items-center justify-between text-slate-300 hover:text-white py-1 transition-colors"
+                      className="flex items-center justify-between text-muted-foreground hover:text-foreground py-1 transition-colors"
                     >
                       <span className="truncate">{tool.name}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-red-400 transition-colors" />
+                      <ArrowRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-red-500 transition-colors" />
                     </Link>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-white/5">
+            <div className="pt-4 mt-4 border-t border-border">
               <Link
-                href={
-                  category.conversionType === "image"
-                    ? "/images-convert"
-                    : category.conversionType === "pdf"
-                    ? "/pdf"
-                    : `/tools/${category.conversionType === "developer" ? "developer" : category.conversionType}`
-                }
-                className="text-xs font-medium text-red-400 group-hover:underline inline-flex items-center gap-1"
+                href={category.itemsList[0]?.location || "/"}
+                className="text-xs font-semibold text-red-500 hover:text-red-600 flex items-center gap-1 transition-colors"
               >
-                Explore all {category.name} tools &rarr;
+                <span>Explore all {category.name.toLowerCase()} tools</span>
+                <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
           </div>

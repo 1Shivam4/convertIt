@@ -63,7 +63,7 @@ export default function OutputColumn() {
   return (
     <section className="h-full flex flex-col min-h-0 studio-card p-4 sm:p-5 overflow-hidden">
       {/* Header */}
-      <div className="flex items-center gap-3 shrink-0 pb-3 sm:pb-4 border-b border-white/8">
+      <div className="flex items-center gap-3 shrink-0 pb-3 sm:pb-4 border-b border-border">
         <div className="studio-badge-step">
           <RotateCcw className="w-4 h-4" />
         </div>
@@ -78,17 +78,17 @@ export default function OutputColumn() {
         {outputBlobUrl ? (
           <>
             {/* Converted Output Visual Preview */}
-            <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-black/60 border border-white/10 flex items-center justify-center">
+            <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-muted border border-border flex items-center justify-center">
               {!isBatchZip ? (
                 selectedFormatId === "heic" || selectedFormatId === "heif" ? (
                   <div className="flex flex-col items-center justify-center text-center p-6 space-y-2">
-                    <div className="w-12 h-12 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                    <div className="w-12 h-12 rounded-xl bg-indigo-600/15 border border-indigo-500/30 flex items-center justify-center text-indigo-500">
                       <CheckCircle2 className="w-6 h-6" />
                     </div>
-                    <span className="text-sm font-semibold text-white">
+                    <span className="text-sm font-semibold text-foreground">
                       {selectedFormatId.toUpperCase()} Image Ready
                     </span>
-                    <span className="text-xs text-slate-400">High-Efficiency Image Container Encoded</span>
+                    <span className="text-xs text-muted-foreground">High-Efficiency Image Container Encoded</span>
                   </div>
                 ) : (
                   <Image
@@ -101,24 +101,24 @@ export default function OutputColumn() {
                 )
               ) : (
                 <div className="flex flex-col items-center justify-center text-center p-6 space-y-2">
-                  <div className="w-12 h-12 rounded-xl bg-red-600/20 border border-red-500/30 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-xl bg-red-600/15 border border-red-500/30 flex items-center justify-center">
                     <CheckCircle2 className="w-6 h-6 text-red-500" />
                   </div>
-                  <span className="text-sm font-semibold text-white">ZIP Bundle Ready</span>
-                  <span className="text-xs text-slate-400">{files.length} images processed &amp; archived</span>
+                  <span className="text-sm font-semibold text-foreground">ZIP Bundle Ready</span>
+                  <span className="text-xs text-muted-foreground">{files.length} images processed &amp; archived</span>
                 </div>
               )}
             </div>
 
             {/* Status Card Pill with DaisyUI Badges */}
-            <div className="p-3 bg-white/[0.02] border border-white/8 rounded-xl flex items-center justify-between text-xs">
+            <div className="p-3 bg-muted/40 border border-border rounded-xl flex items-center justify-between text-xs">
               <div className="flex items-center gap-2.5 truncate">
                 <span className="badge badge-error badge-sm font-mono font-bold shrink-0 text-white">
                   {isBatchZip ? "ZIP" : selectedFormatId.toUpperCase()}
                 </span>
                 <div className="truncate">
-                  <p className="text-slate-200 font-medium truncate max-w-[140px]">{outputFileName}</p>
-                  <p className="studio-mono text-[10px] text-slate-400">
+                  <p className="text-foreground font-medium truncate max-w-[140px]">{outputFileName}</p>
+                  <p className="studio-mono text-[10px] text-muted-foreground">
                     {outputSize ? formatFileSize(outputSize) : ""}
                     {outputMeta && ` • ${outputMeta.width} × ${outputMeta.height}`}
                     {!isBatchZip &&
@@ -157,7 +157,7 @@ export default function OutputColumn() {
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="btn btn-ghost btn-sm bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-300 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                className="btn btn-ghost btn-sm bg-secondary hover:bg-secondary/80 border border-border text-xs font-medium text-foreground flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <LinkIcon className="w-3.5 h-3.5" />
                 Copy Link
@@ -165,7 +165,7 @@ export default function OutputColumn() {
               <button
                 type="button"
                 onClick={handleReset}
-                className="btn btn-ghost btn-sm bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-300 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                className="btn btn-ghost btn-sm bg-secondary hover:bg-secondary/80 border border-border text-xs font-medium text-foreground flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Reset
@@ -173,14 +173,14 @@ export default function OutputColumn() {
             </div>
 
             {/* Collapsible Details Drawer */}
-            <div className="border border-white/8 rounded-xl overflow-hidden bg-white/[0.015]">
+            <div className="border border-border rounded-xl overflow-hidden bg-muted/20">
               <button
                 type="button"
                 onClick={toggleShowDetails}
-                className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/[0.02] transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-foreground hover:bg-accent/60 transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2">
-                  <Info className="w-3.5 h-3.5 text-slate-400" />
+                  <Info className="w-3.5 h-3.5 text-muted-foreground" />
                   {isBatchZip ? "Batch Archive Details" : "Image Details"}
                 </span>
                 <ChevronDown
@@ -189,28 +189,28 @@ export default function OutputColumn() {
               </button>
 
               {showDetails && (
-                <div className="p-3.5 border-t border-white/8 space-y-2 text-xs">
-                  <div className="flex justify-between py-1 border-b border-white/5">
-                    <span className="text-slate-400">{isBatchZip ? "Target Format" : "Format"}</span>
-                    <span className="font-semibold text-white uppercase">{selectedFormatId}</span>
+                <div className="p-3.5 border-t border-border space-y-2 text-xs">
+                  <div className="flex justify-between py-1 border-b border-border">
+                    <span className="text-muted-foreground">{isBatchZip ? "Target Format" : "Format"}</span>
+                    <span className="font-semibold text-foreground uppercase">{selectedFormatId}</span>
                   </div>
                   {isBatchZip && (
-                    <div className="flex justify-between py-1 border-b border-white/5">
-                      <span className="text-slate-400">Archived Items</span>
-                      <span className="font-semibold text-white">{files.length} images</span>
+                    <div className="flex justify-between py-1 border-b border-border">
+                      <span className="text-muted-foreground">Archived Items</span>
+                      <span className="font-semibold text-foreground">{files.length} images</span>
                     </div>
                   )}
-                  <div className="flex justify-between py-1 border-b border-white/5">
-                    <span className="text-slate-400">{isBatchZip ? "Archive Size" : "Size"}</span>
-                    <span className="studio-mono font-semibold text-white flex items-center gap-1">
+                  <div className="flex justify-between py-1 border-b border-border">
+                    <span className="text-muted-foreground">{isBatchZip ? "Archive Size" : "Size"}</span>
+                    <span className="studio-mono font-semibold text-foreground flex items-center gap-1">
                       {outputSize ? formatFileSize(outputSize) : "—"}
-                      {savingsPct > 0 && <span className="text-emerald-400 font-normal">(↓ {savingsPct}%)</span>}
+                      {savingsPct > 0 && <span className="text-emerald-500 font-normal">(↓ {savingsPct}%)</span>}
                     </span>
                   </div>
                   {!isBatchZip && (
-                    <div className="flex justify-between py-1 border-b border-white/5">
-                      <span className="text-slate-400">Dimensions</span>
-                      <span className="studio-mono text-white">
+                    <div className="flex justify-between py-1 border-b border-border">
+                      <span className="text-muted-foreground">Dimensions</span>
+                      <span className="studio-mono text-foreground">
                         {outputMeta
                           ? `${outputMeta.width} × ${outputMeta.height}`
                           : width && height
@@ -219,13 +219,13 @@ export default function OutputColumn() {
                       </span>
                     </div>
                   )}
-                  <div className="flex justify-between py-1 border-b border-white/5">
-                    <span className="text-slate-400">Quality</span>
-                    <span className="studio-mono text-white">{quality}%</span>
+                  <div className="flex justify-between py-1 border-b border-border">
+                    <span className="text-muted-foreground">Quality</span>
+                    <span className="studio-mono text-foreground">{quality}%</span>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span className="text-slate-400">Transformations</span>
-                    <span className="text-slate-300 text-[11px] text-right">
+                    <span className="text-muted-foreground">Transformations</span>
+                    <span className="text-foreground text-[11px] text-right">
                       {[
                         width || height ? "Resized" : null,
                         stripExif ? "Stripped EXIF" : null,
@@ -242,10 +242,10 @@ export default function OutputColumn() {
           </>
         ) : (
           /* Empty State Placeholder */
-          <div className="h-64 rounded-xl border border-dashed border-white/10 flex flex-col items-center justify-center text-center p-6 text-slate-500">
-            <Sparkles className="w-8 h-8 mb-2 opacity-30 text-red-400" />
-            <p className="text-xs text-slate-400 font-medium">No converted output yet</p>
-            <p className="text-[11px] text-slate-500 mt-1 max-w-[200px]">
+          <div className="h-64 rounded-xl border border-dashed border-border flex flex-col items-center justify-center text-center p-6 text-muted-foreground">
+            <Sparkles className="w-8 h-8 mb-2 opacity-40 text-red-500" />
+            <p className="text-xs text-foreground font-medium">No converted output yet</p>
+            <p className="text-[11px] text-muted-foreground mt-1 max-w-[200px]">
               Upload images and click &quot;Convert Image&quot; to inspect results here
             </p>
           </div>

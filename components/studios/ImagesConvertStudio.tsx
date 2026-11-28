@@ -6,7 +6,7 @@ import OutputColumn from "@/components/images-convert/OutputColumn";
 
 export default function ImagesConvertStudio() {
   return (
-    <div className="w-full h-full min-h-0 flex flex-col bg-[#0b0d11] text-slate-100 overflow-hidden">
+    <div className="w-full h-full min-h-0 flex flex-col bg-background text-foreground overflow-hidden">
       {/* 3-Column Studio Workstation:
           - Desktop (>=1280px / xl): Full-width 3-column grid, 100% height
           - Laptop / Tablet (768px - 1279px): Side-by-side columns with horizontal scroll so nothing is crushed
