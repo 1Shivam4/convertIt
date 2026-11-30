@@ -1,26 +1,31 @@
 "use client";
 
-import { Moon } from "lucide-react";
-import { useApplicationStore } from "../app/store/useApplicationStore";
+import { Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
 
 export default function ToggleTheme() {
-  const { setTheme, theme } = useApplicationStore();
+  const { resolvedTheme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
 
-  function handleChangeTheme() {
-    const themeChanged = theme === "light" ? "dark" : "light";
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-    setTheme(themeChanged);
-  }
+  const isDark = resolvedTheme === "dark";
 
-  console.log(theme);
   return (
     <button
       type="button"
       aria-label="Toggle theme"
-      className="p-2 text-slate-400 hover:text-white rounded-md transition-colors hover:bg-white/5"
-      onClick={handleChangeTheme}
+      className="p-2 text-muted-foreground hover:text-foreground rounded-md transition-colors hover:bg-accent"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
     >
-      <Moon className="w-4 h-4" />
+      {mounted && isDark ? (
+        <Sun className="w-4 h-4" />
+      ) : (
+        <Moon className="w-4 h-4" />
+      )}
     </button>
   );
 }

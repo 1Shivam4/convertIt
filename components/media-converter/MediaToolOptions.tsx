@@ -36,8 +36,8 @@ export function MediaToolOptions({
   /* ── reusable label ──────────────────────────────────────────── */
   const Label = ({ children, value }: { children: React.ReactNode; value?: string }) => (
     <div className="flex items-center justify-between mb-1.5">
-      <span className="text-xs font-medium text-slate-400">{children}</span>
-      {value && <span className="text-xs font-mono text-indigo-400">{value}</span>}
+      <span className="text-xs font-medium text-muted-foreground">{children}</span>
+      {value && <span className="text-xs font-mono text-indigo-500">{value}</span>}
     </div>
   );
 
@@ -54,7 +54,7 @@ export function MediaToolOptions({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       disabled={d || disabled}
-      className="w-full bg-white/[0.04] border border-white/10 text-sm text-slate-200 rounded-lg px-3 py-2 outline-none focus:border-indigo-500/60 transition-colors appearance-none cursor-pointer"
+      className="w-full bg-background border border-border text-sm text-foreground rounded-lg px-3 py-2 outline-none focus:border-indigo-500/60 transition-colors appearance-none cursor-pointer"
     >
       {children}
     </select>
@@ -63,8 +63,8 @@ export function MediaToolOptions({
   return (
     <div className="space-y-5">
       {/* ── Heading ─────────────────────────────────────────────── */}
-      <div className="flex items-center gap-2 text-slate-400">
-        <Gauge className="w-4 h-4 text-indigo-400" />
+      <div className="flex items-center gap-2 text-muted-foreground">
+        <Gauge className="w-4 h-4 text-indigo-500" />
         <span className="text-xs font-semibold uppercase tracking-wider">
           {isAudioOnly ? "Audio Options" : "Encoding Options"}
         </span>
@@ -143,10 +143,10 @@ export function MediaToolOptions({
               type="button"
               onClick={() => setSpeedFactor(s)}
               disabled={disabled}
-              className={`py-2 text-xs font-semibold rounded-lg border transition-all ${
+              className={`py-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
                 speedFactor === s
-                  ? "border-indigo-500 bg-indigo-500/15 text-indigo-300 shadow-sm shadow-indigo-500/10"
-                  : "border-white/8 bg-white/[0.03] text-slate-400 hover:border-white/20 hover:text-slate-300"
+                  ? "border-indigo-500 bg-indigo-500/15 text-indigo-500 shadow-sm shadow-indigo-500/10"
+                  : "border-border bg-card text-muted-foreground hover:border-indigo-500/30 hover:text-foreground"
               }`}
             >
               {s}×
@@ -157,14 +157,14 @@ export function MediaToolOptions({
 
       {/* ── Mute Audio toggle ───────────────────────────────────── */}
       {!isAudioOnly && (
-        <div className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/8">
+        <div className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border">
           <div className="flex items-center gap-2.5">
-            <div className={`p-1.5 rounded-lg ${muteAudio ? "bg-red-500/15 text-red-400" : "bg-white/6 text-slate-500"}`}>
+            <div className={`p-1.5 rounded-lg ${muteAudio ? "bg-red-500/15 text-red-500" : "bg-muted text-muted-foreground"}`}>
               <VolumeX className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-sm font-medium text-slate-300">Mute Audio Track</p>
-              <p className="text-[11px] text-slate-500">Remove audio from output video</p>
+              <p className="text-sm font-medium text-foreground">Mute Audio Track</p>
+              <p className="text-[11px] text-muted-foreground">Remove audio from output video</p>
             </div>
           </div>
           <button
@@ -174,7 +174,7 @@ export function MediaToolOptions({
             onClick={() => setMuteAudio(!muteAudio)}
             disabled={disabled}
             className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${
-              muteAudio ? "bg-red-500" : "bg-white/15"
+              muteAudio ? "bg-red-500" : "bg-muted-foreground/30"
             }`}
           >
             <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${
@@ -187,13 +187,13 @@ export function MediaToolOptions({
       {/* ── Trim Clip ───────────────────────────────────────────── */}
       <div className="pt-1">
         <div className="flex items-center gap-2 mb-3">
-          <Scissors className="w-3.5 h-3.5 text-indigo-400" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Trim Clip</span>
-          <span className="text-[10px] text-slate-600">(optional)</span>
+          <Scissors className="w-3.5 h-3.5 text-indigo-500" />
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Trim Clip</span>
+          <span className="text-[10px] text-muted-foreground">(optional)</span>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs text-slate-500 mb-1.5 block">Start Time (HH:MM:SS)</label>
+            <label className="text-xs text-muted-foreground mb-1.5 block">Start Time (HH:MM:SS)</label>
             <input
               type="text"
               placeholder="00:00:05"

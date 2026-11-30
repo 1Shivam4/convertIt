@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   MEDIA_FORMAT_OPTIONS,
   MEDIA_CATEGORIES,
@@ -36,8 +37,35 @@ export function MediaFormatSelector({
   disabled = false,
   isAudioOnly = false,
 }: MediaFormatSelectorProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const toolParam = searchParams.get("tool");
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const { selectedFormatId, setSelectedFormatId } = useMediaConversionStore();
+
+  useEffect(() => {
+    if (!toolParam) return;
+    if (toolParam === "compress-video") {
+      setSelectedFormatId("mp4");
+      setActiveCategory("video");
+      return;
+    }
+    const matched = MEDIA_FORMAT_OPTIONS.find(
+      (item) => item.id.toLowerCase() === toolParam.toLowerCase()
+    );
+    if (matched) {
+      setSelectedFormatId(matched.id);
+      if (activeCategory !== "all" && activeCategory !== matched.category) {
+        setActiveCategory(matched.category);
+      }
+    }
+  }, [toolParam, activeCategory, setSelectedFormatId]);
+
+  const handleSelectFormat = (fmtId: string) => {
+    if (disabled) return;
+    setSelectedFormatId(fmtId);
+    router.replace(`/media?tool=${fmtId}`, { scroll: false });
+  };
 
   React.useEffect(() => {
     if (isAudioOnly) {
@@ -69,10 +97,10 @@ export function MediaFormatSelector({
               type="button"
               onClick={() => setActiveCategory(cat.id)}
               disabled={disabled}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap ${
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap cursor-pointer ${
                 activeCategory === cat.id
                   ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                  : "text-slate-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/8"
+                  : "text-muted-foreground hover:text-foreground bg-muted/60 hover:bg-muted border border-border"
               }`}
             >
               {cat.label}
@@ -89,19 +117,19 @@ export function MediaFormatSelector({
             <button
               key={fmt.id}
               type="button"
-              onClick={() => !disabled && setSelectedFormatId(fmt.id)}
+              onClick={() => handleSelectFormat(fmt.id)}
               disabled={disabled}
               className={`relative group flex flex-col items-start p-3.5 rounded-xl border text-left transition-all duration-150 ${
                 isSelected
                   ? "border-indigo-500 bg-indigo-500/10 shadow-md shadow-indigo-500/10 ring-1 ring-inset ring-indigo-500/30"
-                  : "border-white/8 hover:border-white/20 hover:bg-white/[0.04] bg-white/[0.02]"
+                  : "border-border hover:border-indigo-500/40 hover:bg-accent/40 bg-card"
               } ${disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}`}
             >
               {/* Extension badge – top right */}
               <span className={`absolute top-2.5 right-2.5 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md transition-colors ${
                 isSelected
-                  ? "bg-indigo-500/30 text-indigo-300"
-                  : "bg-white/8 text-slate-400 group-hover:bg-white/12"
+                  ? "bg-indigo-500/20 text-indigo-500"
+                  : "bg-muted text-muted-foreground group-hover:bg-muted/80"
               }`}>
                 {fmt.extension}
               </span>
@@ -109,15 +137,15 @@ export function MediaFormatSelector({
               {/* Icon */}
               <div className={`mb-2.5 p-1.5 rounded-lg transition-colors ${
                 isSelected
-                  ? "bg-indigo-500/25 text-indigo-300"
-                  : "bg-white/6 text-slate-400 group-hover:text-slate-300"
+                  ? "bg-indigo-500/20 text-indigo-500"
+                  : "bg-muted text-muted-foreground group-hover:text-foreground"
               }`}>
                 {iconMap[fmt.iconName] ?? <Music className="w-4 h-4" />}
               </div>
 
               {/* Label */}
               <p className={`text-[13px] font-semibold leading-tight ${
-                isSelected ? "text-white" : "text-slate-300"
+                isSelected ? "text-foreground" : "text-foreground/85"
               }`}>
                 {fmt.name}
               </p>

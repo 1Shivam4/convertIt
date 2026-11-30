@@ -23,6 +23,9 @@ export const metadata: Metadata = {
     "Convert files online in seconds. Convert PDFs, images, Word documents, Excel, PowerPoint, videos, audio, and more with fast, secure, and free file conversion.",
 };
 
+import QueryProvider from "@/components/providers/QueryProvider";
+import { ThemeProvider } from "@/components/providers/ThemeProvider";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -31,17 +34,26 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={cn(
-        "dark",
         geistSans.variable,
         geistMono.variable,
         "font-sans",
         inter.variable,
       )}
     >
-      <body className="bg-[#0b0d11] text-slate-100 min-h-screen antialiased selection:bg-red-600 selection:text-white">
-        {children}
-        <Toaster />
+      <body className="min-h-screen antialiased selection:bg-red-600 selection:text-white">
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          enableSystem={false}
+          disableTransitionOnChange
+        >
+          <QueryProvider>
+            {children}
+            <Toaster />
+          </QueryProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

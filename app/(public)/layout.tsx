@@ -5,14 +5,12 @@ export default function PublicLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <>
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
       <Navbar />
-      <main className="min-h-screen">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-24 relative z-10">
-          {children}
-        </div>
+      <main className="flex-1 w-full">
+        {children}
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

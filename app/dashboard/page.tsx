@@ -1,6 +1,8 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   FileText,
   Image as ImageIcon,
@@ -9,100 +11,89 @@ import {
   ArrowRight,
   Activity,
   Clock,
+  Loader2,
 } from "lucide-react";
-import { auth } from "@/app/lib/auth";
-import { prisma } from "@/app/lib/prisma";
+import { useSession } from "@/app/lib/auth-client";
 
-export const revalidate = 0;
+interface JobRecord {
+  id: string;
+  sourceFormat?: string;
+  targetFormat?: string;
+  input_format?: string;
+  output_format?: string;
+  status: string;
+  createdAt: string;
+  created_at?: string;
+  conversions?: { engine?: string }[];
+}
 
-export default async function DashboardOverviewPage() {
-  const reqHeaders = await headers();
-  const session = await auth.api.getSession({ headers: reqHeaders });
+export default function DashboardOverviewPage() {
+  const router = useRouter();
+  const { data: session, isPending } = useSession();
+  const [jobs, setJobs] = useState<JobRecord[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  if (!session) {
-    redirect("/sign-in");
+  useEffect(() => {
+    if (!isPending && !session) {
+      router.push("/sign-in");
+      return;
+    }
+
+    if (session) {
+      fetch("/api/jobs")
+        .then((res) => res.json())
+        .then((data) => {
+          if (data?.jobs) {
+            setJobs(data.jobs);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setLoading(false));
+    }
+  }, [session, isPending, router]);
+
+  if (isPending || loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[300px]">
+        <Loader2 className="w-8 h-8 text-rose-500 animate-spin" />
+      </div>
+    );
   }
 
-  const userId = session.user.id;
+  if (!session) {
+    return null;
+  }
 
-  // Query user stats from Prisma
-  const [totalJobs, pdfJobs, imageJobs, mediaJobs, recentJobs] =
-    await Promise.all([
-      prisma.job.count({ where: { userId } }),
-      prisma.job.count({
-        where: {
-          userId,
-          OR: [{ sourceFormat: "pdf" }, { targetFormat: "pdf" }],
-        },
-      }),
-      prisma.job.count({
-        where: {
-          userId,
-          OR: [
-            {
-              sourceFormat: {
-                in: ["png", "jpg", "jpeg", "webp", "avif", "gif", "tiff"],
-              },
-            },
-            {
-              targetFormat: {
-                in: ["png", "jpg", "jpeg", "webp", "avif", "gif", "tiff"],
-              },
-            },
-          ],
-        },
-      }),
-      prisma.job.count({
-        where: {
-          userId,
-          OR: [
-            {
-              sourceFormat: {
-                in: [
-                  "mp4",
-                  "webm",
-                  "mov",
-                  "avi",
-                  "mkv",
-                  "mp3",
-                  "wav",
-                  "aac",
-                  "flac",
-                ],
-              },
-            },
-            {
-              targetFormat: {
-                in: [
-                  "mp4",
-                  "webm",
-                  "mov",
-                  "avi",
-                  "mkv",
-                  "mp3",
-                  "wav",
-                  "aac",
-                  "flac",
-                ],
-              },
-            },
-          ],
-        },
-      }),
-      prisma.job.findMany({
-        where: { userId },
-        orderBy: { createdAt: "desc" },
-        take: 5,
-        include: { conversions: true },
-      }),
-    ]);
+  const totalJobs = jobs.length;
+  const pdfJobs = jobs.filter((j) => {
+    const s = (j.sourceFormat || j.input_format || "").toLowerCase();
+    const t = (j.targetFormat || j.output_format || "").toLowerCase();
+    return s === "pdf" || t === "pdf";
+  }).length;
+
+  const imageFormats = ["png", "jpg", "jpeg", "webp", "avif", "gif", "tiff", "bmp", "ico", "svg"];
+  const imageJobs = jobs.filter((j) => {
+    const s = (j.sourceFormat || j.input_format || "").toLowerCase();
+    const t = (j.targetFormat || j.output_format || "").toLowerCase();
+    return imageFormats.includes(s) || imageFormats.includes(t);
+  }).length;
+
+  const mediaFormats = ["mp4", "webm", "mov", "avi", "mkv", "mp3", "wav", "aac", "flac"];
+  const mediaJobs = jobs.filter((j) => {
+    const s = (j.sourceFormat || j.input_format || "").toLowerCase();
+    const t = (j.targetFormat || j.output_format || "").toLowerCase();
+    return mediaFormats.includes(s) || mediaFormats.includes(t);
+  }).length;
+
+  const recentJobs = jobs.slice(0, 5);
+  const userName = session.user?.name ? session.user.name.split(" ")[0] : "there";
 
   return (
     <div className="space-y-8">
       {/* Header */}
       <div>
         <h1 className="text-2xl md:text-3xl font-bold text-white">
-          Welcome back, {session.user.name.split(" ")[0]} 👋
+          Welcome back, {userName} 👋
         </h1>
         <p className="text-slate-400 text-sm mt-1">
           Here is an overview of your file conversion activity
@@ -234,46 +225,54 @@ export default async function DashboardOverviewPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
-                  {recentJobs.map((job: (typeof recentJobs)[number]) => (
-                    <tr
-                      key={job.id}
-                      className="hover:bg-white/[0.02] transition-colors"
-                    >
-                      <td className="px-5 py-3.5 whitespace-nowrap text-slate-400">
-                        {new Date(job.createdAt).toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </td>
-                      <td className="px-5 py-3.5 whitespace-nowrap font-medium text-white">
-                        <span className="uppercase text-slate-400">
-                          {job.sourceFormat}
-                        </span>
-                        <span className="mx-2 text-slate-600">→</span>
-                        <span className="uppercase text-red-400">
-                          {job.targetFormat}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                            job.status === "COMPLETED"
-                              ? "bg-green-500/10 text-green-400 border border-green-500/20"
-                              : job.status === "FAILED"
-                                ? "bg-red-500/10 text-red-400 border border-red-500/20"
-                                : "bg-yellow-500/10 text-yellow-400 border border-yellow-500/20"
-                          }`}
-                        >
-                          {job.status}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5 whitespace-nowrap text-xs text-slate-400">
-                        {job.conversions[0]?.engine || "N/A"}
-                      </td>
-                    </tr>
-                  ))}
+                  {recentJobs.map((job) => {
+                    const src = job.sourceFormat || job.input_format || "file";
+                    const tgt = job.targetFormat || job.output_format || "file";
+                    const dateStr = job.createdAt || job.created_at;
+
+                    return (
+                      <tr
+                        key={job.id}
+                        className="hover:bg-white/[0.02] transition-colors"
+                      >
+                        <td className="px-5 py-3.5 whitespace-nowrap text-slate-400">
+                          {dateStr
+                            ? new Date(dateStr).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })
+                            : "—"}
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap font-medium text-white">
+                          <span className="uppercase text-slate-400">
+                            {src}
+                          </span>
+                          <span className="mx-2 text-slate-600">→</span>
+                          <span className="uppercase text-red-400">
+                            {tgt}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                              job.status?.toUpperCase() === "COMPLETED"
+                                ? "bg-green-500/10 text-green-400 border border-green-500/20"
+                                : job.status?.toUpperCase() === "FAILED"
+                                  ? "bg-red-500/10 text-red-400 border border-red-500/20"
+                                  : "bg-yellow-500/10 text-yellow-400 border border-yellow-500/20"
+                            }`}
+                          >
+                            {job.status?.toUpperCase()}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap text-xs text-slate-400">
+                          {job.conversions?.[0]?.engine || "N/A"}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
