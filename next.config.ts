@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   experimental: {
     middlewareClientMaxBodySize: "250mb",
     serverActions: {
@@ -14,6 +15,18 @@ const nextConfig: NextConfig = {
     "*.ngrok-free.dev",
     "*.ngrok.io",
   ],
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     const backendUrl = process.env.BACKEND_API_URL || "http://localhost:8080";
     return {
@@ -21,6 +34,10 @@ const nextConfig: NextConfig = {
         {
           source: "/api/:path*",
           destination: `${backendUrl}/api/:path*`,
+        },
+        {
+          source: "/s/:code",
+          destination: `${backendUrl}/s/:code`,
         },
       ],
       afterFiles: [],
@@ -71,37 +88,37 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/tools/merge-pdf",
-        destination: "/pdf/merge",
+        destination: "/pdf?tool=merge",
         permanent: true,
       },
       {
         source: "/tools/split-pdf",
-        destination: "/pdf/split",
+        destination: "/pdf?tool=split",
         permanent: true,
       },
       {
         source: "/tools/compress-pdf",
-        destination: "/pdf/compress",
+        destination: "/pdf?tool=compress",
         permanent: true,
       },
       {
         source: "/tools/protect-pdf",
-        destination: "/pdf/protect",
+        destination: "/pdf?tool=encrypt",
         permanent: true,
       },
       {
         source: "/tools/unlock-pdf",
-        destination: "/pdf/unlock",
+        destination: "/pdf?tool=decrypt",
         permanent: true,
       },
       {
         source: "/tools/rotate-pdf",
-        destination: "/pdf/rotate",
+        destination: "/pdf?tool=rotate",
         permanent: true,
       },
       {
         source: "/tools/watermark-pdf",
-        destination: "/pdf/watermark",
+        destination: "/pdf?tool=watermark",
         permanent: true,
       },
       {
@@ -111,17 +128,17 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/tools/image",
-        destination: "/image",
+        destination: "/images-convert",
         permanent: true,
       },
       {
         source: "/tools/convert-image",
-        destination: "/image",
+        destination: "/images-convert",
         permanent: true,
       },
       {
         source: "/tools/compress-image",
-        destination: "/image/compress",
+        destination: "/images-convert?tool=compress-image",
         permanent: true,
       },
       {
@@ -136,7 +153,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/tools/compress-media",
-        destination: "/media/compress",
+        destination: "/media?tool=compress-video",
         permanent: true,
       },
       {

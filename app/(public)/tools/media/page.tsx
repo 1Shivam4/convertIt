@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { Suspense } from "react";
 import { Video } from "lucide-react";
 import MediaStudio from "@/components/studios/MediaStudio";
 
@@ -53,7 +54,7 @@ export default function MediaStudioPage() {
             ].map((chip) => (
               <span
                 key={chip}
-                className="px-3 py-1 text-[11px] font-semibold rounded-full bg-white/5 text-slate-300 border border-white/10"
+                className="px-3 py-1 text-[11px] font-semibold rounded-full bg-muted text-muted-foreground border border-border"
               >
                 {chip}
               </span>
@@ -63,7 +64,15 @@ export default function MediaStudioPage() {
       </div>
 
       {/* ── Media Studio Workspace ────────────────────────────────── */}
-      <MediaStudio />
+      <Suspense
+        fallback={
+          <div className="w-full py-20 flex items-center justify-center text-muted-foreground">
+            <div className="w-6 h-6 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
+          </div>
+        }
+      >
+        <MediaStudio />
+      </Suspense>
     </div>
   );
 }
