@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,7 +9,6 @@ import {
   SlidersHorizontal,
   Wrench,
   Zap,
-  Loader2,
   Check,
   CornerDownLeft,
 } from "lucide-react";
@@ -20,6 +19,8 @@ import {
   PDFConverterFormValues,
 } from "@/app/lib/schemas/pdfConverterSchema";
 import { usePDFConversion } from "@/app/hooks/usePDFConversion";
+import { ButtonLoader } from "@/lib/components/ui/loaders";
+import PDFSpecialToolPanels from "./PDFSpecialToolPanels";
 
 export default function PDFTypeSelectionColumn() {
   const {
@@ -83,6 +84,11 @@ export default function PDFTypeSelectionColumn() {
       watermarkText: "CONFIDENTIAL",
       htmlContent: "",
       markdownContent: "",
+      pageSize: "A4",
+      orientation: "portrait",
+      margin: "small",
+      fit: "contain",
+      editOperationsJson: "[]",
     },
   });
 
@@ -163,11 +169,11 @@ export default function PDFTypeSelectionColumn() {
     return list.filter((f) => f.category === "tools");
   }, [activeCategory, activeFile, isPdf, isDocument]);
 
-  const handleSelectFormat = (fmtId: string) => {
+  const handleSelectFormat = useCallback((fmtId: string) => {
     setValue("selectedFormatId", fmtId, { shouldValidate: true });
     setSelectedFormatId(fmtId);
     router.replace(`/pdf?tool=${fmtId}`, { scroll: false });
-  };
+  }, [setValue, setSelectedFormatId, router]);
 
   const handleSelectAngle = (angle: "90" | "180" | "270") => {
     setValue("rotateAngle", angle, { shouldValidate: true });
@@ -453,8 +459,16 @@ export default function PDFTypeSelectionColumn() {
             </div>
           )}
 
+          {/* Images to PDF & Edit PDF Panels */}
+          <PDFSpecialToolPanels
+            selectedFormatId={selectedFormatId}
+            activeFile={activeFile || null}
+            setValue={setValue}
+            watch={watch}
+          />
+
           {/* General descriptions if no extra form needed */}
-          {!["rotate", "split", "watermark", "encrypt", "decrypt", "pdfa", "html-to-pdf", "markdown-to-pdf"].includes(
+          {!["rotate", "split", "watermark", "encrypt", "decrypt", "pdfa", "html-to-pdf", "markdown-to-pdf", "images-to-pdf", "edit"].includes(
             selectedFormatId,
           ) && (
             <p className="text-xs text-muted-foreground leading-relaxed">
@@ -472,10 +486,7 @@ export default function PDFTypeSelectionColumn() {
           className="w-full py-3.5 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-lg shadow-red-600/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           {isPending ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Converting Document...</span>
-            </>
+            <ButtonLoader label="Converting Document..." />
           ) : (
             <>
               <Zap className="w-4 h-4 fill-white" />

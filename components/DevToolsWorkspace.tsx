@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Code,
   FileCode,
   Table,
   Binary,
@@ -11,11 +10,15 @@ import {
   KeyRound,
   Copy,
   Check,
-  RotateCcw,
   ArrowRightLeft,
-  Sparkles,
   AlertCircle,
+  FileText,
+  GitCompare,
+  Link2,
 } from "lucide-react";
+import MarkdownPreviewTab from "@/components/dev-tools/MarkdownPreviewTab";
+import DiffCheckerTab from "@/components/dev-tools/DiffCheckerTab";
+import URLShortenerTab from "@/components/dev-tools/URLShortenerTab";
 import {
   jsonToYaml,
   yamlToJson,
@@ -29,7 +32,7 @@ import {
 } from "@/app/lib/devToolsUtils";
 import { toast } from "sonner";
 
-type ToolTab = "json-yaml" | "csv-json" | "base64" | "url" | "hash";
+type ToolTab = "json-yaml" | "csv-json" | "base64" | "url" | "hash" | "markdown" | "diff" | "url-shortener";
 
 const SAMPLE_JSON = `{
   "platform": "ConvertIt",
@@ -47,7 +50,16 @@ const SAMPLE_CSV = `id,name,role,tier
 2,Alex,Developer,STANDARD
 3,Sam,Designer,FREE`;
 
-const VALID_DEV_TABS: ToolTab[] = ["json-yaml", "csv-json", "base64", "url", "hash"];
+const VALID_DEV_TABS: ToolTab[] = [
+  "json-yaml",
+  "csv-json",
+  "base64",
+  "url",
+  "hash",
+  "markdown",
+  "diff",
+  "url-shortener",
+];
 
 export default function DevToolsWorkspace() {
   const router = useRouter();
@@ -62,10 +74,13 @@ export default function DevToolsWorkspace() {
     }
   }, [toolParam]);
 
-  const handleSelectTab = (tabId: ToolTab) => {
-    setActiveTab(tabId);
-    router.replace(`/developer?tool=${tabId}`, { scroll: false });
-  };
+  const handleSelectTab = useCallback(
+    (tabId: ToolTab) => {
+      setActiveTab(tabId);
+      router.replace(`/developer?tool=${tabId}`, { scroll: false });
+    },
+    [router]
+  );
 
   // ── Tab 1: JSON ⇋ YAML State ──
   const [jsonYamlDirection, setJsonYamlDirection] = useState<"json2yaml" | "yaml2json">("json2yaml");
@@ -137,6 +152,9 @@ export default function DevToolsWorkspace() {
           { id: "base64", label: "Base64", icon: <Binary className="w-4 h-4" /> },
           { id: "url", label: "URL Encode/Decode", icon: <Globe className="w-4 h-4" /> },
           { id: "hash", label: "Hash Generator", icon: <KeyRound className="w-4 h-4" /> },
+          { id: "markdown", label: "Markdown Preview", icon: <FileText className="w-4 h-4" /> },
+          { id: "diff", label: "Diff Checker", icon: <GitCompare className="w-4 h-4" /> },
+          { id: "url-shortener", label: "URL Shortener", icon: <Link2 className="w-4 h-4" /> },
         ].map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -549,6 +567,10 @@ export default function DevToolsWorkspace() {
             </div>
           </div>
         )}
+
+        {activeTab === "markdown" && <MarkdownPreviewTab />}
+        {activeTab === "diff" && <DiffCheckerTab />}
+        {activeTab === "url-shortener" && <URLShortenerTab />}
       </div>
     </div>
   );

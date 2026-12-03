@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { useImageConversionStore } from "@/app/store/useImageConversionStore";
@@ -23,10 +24,13 @@ export default function FormatTileGrid() {
   const router = useRouter();
   const { selectedFormatId, setSelectedFormatId } = useImageConversionStore();
 
-  const handleSelect = (id: string) => {
-    setSelectedFormatId(id);
-    router.replace(`/images-convert?tool=${id}`, { scroll: false });
-  };
+  const handleSelect = useCallback(
+    (id: string) => {
+      setSelectedFormatId(id);
+      router.replace(`/images-convert?tool=${id}`, { scroll: false });
+    },
+    [setSelectedFormatId, router]
+  );
 
   return (
     <div className="space-y-2.5">

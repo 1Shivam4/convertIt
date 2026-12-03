@@ -233,6 +233,53 @@ export function usePDFConversion() {
         return { mode: "sync", blob: await res.blob(), fileName: "converted.pdf" };
       }
 
+      // Step G2: Images to PDF (Backend Module A)
+      if (values.selectedFormatId === "images-to-pdf") {
+        const imageFiles = files.length > 0 ? files : activeFile ? [activeFile] : [];
+        if (imageFiles.length === 0) {
+          throw new Error("Please upload at least one image.");
+        }
+        const formData = new FormData();
+        imageFiles.forEach((img) => formData.append("files", img, img.name));
+        formData.append("pageSize", values.pageSize || "A4");
+        formData.append("orientation", values.orientation || "portrait");
+        formData.append("margin", values.margin || "small");
+        formData.append("fit", values.fit || "contain");
+
+        const res = await fetch("/api/v1/pdf/images-to-pdf", {
+          method: "POST",
+          body: formData,
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => "Images to PDF failed");
+          throw new Error(errText);
+        }
+        return { mode: "sync", blob: await res.blob(), fileName: "images-merged.pdf" };
+      }
+
+      // Step G3: Edit PDF (Backend Module B)
+      if (values.selectedFormatId === "edit" && workingFile) {
+        if (!values.editOperationsJson?.trim()) {
+          throw new Error("Please add at least one PDF edit operation.");
+        }
+        const formData = new FormData();
+        formData.append("file", workingFile, workingFile.name);
+        formData.append("operations", values.editOperationsJson);
+
+        const res = await fetch("/api/v1/pdf/edit", {
+          method: "POST",
+          body: formData,
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => "Edit PDF failed");
+          throw new Error(errText);
+        }
+        const baseName = workingFile.name.substring(0, workingFile.name.lastIndexOf(".")) || "doc";
+        return { mode: "sync", blob: await res.blob(), fileName: `${baseName}_edited.pdf` };
+      }
+
       // Step H: Multi-File Batch Mode with Concurrency Limiter
       if (files.length > 1 && values.selectedFormatId !== "merge") {
         const JSZip = (await import("jszip")).default;

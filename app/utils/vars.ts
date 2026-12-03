@@ -84,6 +84,18 @@ export const navbarItems: NavbarItemsProps[] = [
         icon: "/icons/pdf_to_md.svg",
         description: "Convert PDF content into Markdown format",
       },
+      {
+        name: "Images to PDF",
+        location: "/pdf?tool=images-to-pdf",
+        icon: "/icons/png.svg",
+        description: "Combine multiple images into a single PDF",
+      },
+      {
+        name: "Edit PDF",
+        location: "/pdf?tool=edit",
+        icon: "/icons/pdf.svg",
+        description: "Reorder, delete, rotate, overlay text & edit metadata",
+      },
     ],
   },
   {
@@ -188,6 +200,24 @@ export const navbarItems: NavbarItemsProps[] = [
         location: "/developer?tool=hash",
         icon: "/icons/file_lock.svg",
         description: "Compute MD5, SHA-1, SHA-256, and SHA-512 hashes",
+      },
+      {
+        name: "Markdown Preview",
+        location: "/developer?tool=markdown",
+        icon: "/icons/pdf_to_md.svg",
+        description: "Live GFM Markdown preview, TOC, and PDF export",
+      },
+      {
+        name: "Diff Checker",
+        location: "/developer?tool=diff",
+        icon: "/icons/json.svg",
+        description: "Compare text, code, or canonical JSON with patches",
+      },
+      {
+        name: "URL Shortener",
+        location: "/developer?tool=url-shortener",
+        icon: "/icons/html_to_pdf.svg",
+        description: "Create short /s/ links with click analytics",
       },
     ],
   },
@@ -419,6 +449,24 @@ export const PDF_FORMAT_OPTIONS: PDFFormatOption[] = [
     description: "Convert Markdown text into a clean, readable PDF document",
     iconName: "FileCode",
     endpoint: "/api/pdf/markdown-to-pdf",
+  },
+  {
+    id: "images-to-pdf",
+    name: "Images to PDF",
+    extension: ".pdf",
+    category: "document",
+    description: "Combine JPG, PNG, WebP, or SVG images into one PDF",
+    iconName: "Image",
+    endpoint: "/api/v1/pdf/images-to-pdf",
+  },
+  {
+    id: "edit",
+    name: "Edit PDF",
+    extension: ".pdf",
+    category: "tools",
+    description: "Delete, reorder, rotate pages, add text overlays & metadata",
+    iconName: "Layers",
+    endpoint: "/api/v1/pdf/edit",
   },
 ];
 

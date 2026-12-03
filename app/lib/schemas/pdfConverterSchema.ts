@@ -13,6 +13,13 @@ export const pdfConverterSchema = z
     htmlContent: z.string().optional(),
     // Markdown-to-PDF tool — markdown content wrapped in an HTML template for Gotenberg
     markdownContent: z.string().optional(),
+    // Images-to-PDF layout options
+    pageSize: z.enum(["A4", "Letter", "Fit"]).optional(),
+    orientation: z.enum(["portrait", "landscape"]).optional(),
+    margin: z.enum(["none", "small", "normal"]).optional(),
+    fit: z.enum(["contain", "cover"]).optional(),
+    // Edit PDF JSON operations string
+    editOperationsJson: z.string().optional(),
   })
   .refine(
     (data) => {

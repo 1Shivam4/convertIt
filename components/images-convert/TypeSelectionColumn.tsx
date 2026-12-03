@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,6 +8,7 @@ import { CloudUpload, FileText, Wrench, SlidersHorizontal, Zap } from "lucide-re
 import { useImageConversionStore } from "@/app/store/useImageConversionStore";
 import { imageConverterSchema, ImageConverterFormValues } from "@/app/lib/schemas/imageConverterSchema";
 import { useImageConversion } from "@/app/hooks/useImageConversion";
+import { ButtonLoader } from "@/lib/components/ui/loaders";
 import FormatTabContent from "./FormatTabContent";
 import ToolsTabContent from "./ToolsTabContent";
 import AdjustmentsTabContent from "./AdjustmentsTabContent";
@@ -74,9 +75,12 @@ export default function TypeSelectionColumn() {
     },
   });
 
-  const onSubmit: SubmitHandler<ImageConverterFormValues> = (values) => {
-    convertImages(values);
-  };
+  const onSubmit: SubmitHandler<ImageConverterFormValues> = useCallback(
+    (values) => {
+      convertImages(values);
+    },
+    [convertImages]
+  );
 
   return (
     <form
@@ -160,10 +164,9 @@ export default function TypeSelectionColumn() {
           className="btn btn-error w-full text-white font-semibold min-h-[46px] h-[46px] flex items-center justify-center gap-2 shadow-lg shadow-red-600/30 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isPending ? (
-            <>
-              <span className="loading loading-spinner loading-sm text-white"></span>
-              Converting {files.length} {files.length === 1 ? "Image" : "Images"}...
-            </>
+            <ButtonLoader
+              label={`Converting ${files.length} ${files.length === 1 ? "Image" : "Images"}...`}
+            />
           ) : (
             <>
               <Zap className="w-4 h-4 fill-white" />

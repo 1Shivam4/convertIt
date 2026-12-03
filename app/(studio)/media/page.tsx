@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
 import MediaStudio from "@/components/studios/MediaStudio";
+import { StudioLoadingFallback } from "@/lib/components/ui/loaders";
 
 export const metadata: Metadata = {
   title: "Audio & Video Studio — Free Media Transcoder & Audio Extractor | ConvertIt",
@@ -21,17 +22,8 @@ export const metadata: Metadata = {
 
 export default function MediaStudioPage() {
   return (
-    <div className="w-full h-full min-h-0 flex flex-col bg-background text-foreground overflow-y-auto studio-scrollbar">
-      <Suspense
-        fallback={
-          <div className="w-full h-full flex items-center justify-center bg-background text-muted-foreground">
-            <div className="flex flex-col items-center gap-3">
-              <div className="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
-              <p className="text-xs font-mono">Loading Media Studio...</p>
-            </div>
-          </div>
-        }
-      >
+    <div className="w-full h-full min-h-0 flex flex-col bg-background text-foreground overflow-hidden">
+      <Suspense fallback={<StudioLoadingFallback label="Loading Media Studio..." accent="indigo" />}>
         <MediaStudio />
       </Suspense>
     </div>

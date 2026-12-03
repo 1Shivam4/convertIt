@@ -19,6 +19,7 @@ import { usePDFConversionStore } from "@/app/store/usePDFConversionStore";
 import { useSession } from "@/app/lib/auth-client";
 import { PLAN_LIMITS, formatFileSize, type Plan } from "@/app/lib/plans";
 import { isPdfFile, isDocumentForPdf } from "@/app/lib/file/pdf-format-guards";
+import { isSupportedImageFile } from "@/app/lib/file/image-format-guards";
 import PDFPageGrid from "@/components/pdf-converter/PDFPageGrid";
 
 export default function PDFUploadColumn() {
@@ -32,6 +33,7 @@ export default function PDFUploadColumn() {
     files,
     file,
     selectedIndex,
+    selectedFormatId,
     stage,
     setFile,
     addFiles,
@@ -75,10 +77,18 @@ export default function PDFUploadColumn() {
   }, [activeFile]);
 
   const handleIncomingFiles = (incoming: File[]) => {
-    const valid = incoming.filter((f) => isPdfFile(f) || isDocumentForPdf(f));
+    const valid = incoming.filter((f) =>
+      selectedFormatId === "images-to-pdf"
+        ? isSupportedImageFile(f)
+        : isPdfFile(f) || isDocumentForPdf(f) || isSupportedImageFile(f)
+    );
 
     if (valid.length === 0) {
-      toast.error("Please select a PDF or supported document (DOCX, XLSX, PPTX, TXT, MD, HTML).");
+      toast.error(
+        selectedFormatId === "images-to-pdf"
+          ? "Please select supported images (JPG, PNG, WebP, GIF, BMP, TIFF, SVG)."
+          : "Please select a PDF, document (DOCX, XLSX, PPTX, TXT, MD, HTML), or image."
+      );
       return;
     }
 
@@ -154,7 +164,7 @@ export default function PDFUploadColumn() {
         ref={fileInputRef}
         type="file"
         multiple
-        accept=".pdf,.docx,.doc,.xlsx,.xls,.pptx,.ppt,.odt,.rtf,.txt,.html,.md,.csv,.epub,application/pdf"
+        accept=".pdf,.docx,.doc,.xlsx,.xls,.pptx,.ppt,.odt,.rtf,.txt,.html,.md,.csv,.epub,image/*,application/pdf"
         onChange={handleFileChange}
         className="hidden"
       />
