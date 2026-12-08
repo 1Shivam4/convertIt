@@ -1,15 +1,132 @@
 "use client";
 
-import { useMemo } from "react";
-import { ArrowRight, FolderOpen, FileOutput } from "lucide-react";
-import StudioCategoryRail from "@/components/studios/StudioCategoryRail";
+import { useState, useMemo, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
+import { useForm, SubmitHandler } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import UploadColumn from "@/components/images-convert/UploadColumn";
-import TypeSelectionColumn from "@/components/images-convert/TypeSelectionColumn";
 import OutputColumn from "@/components/images-convert/OutputColumn";
+import ImageSettingsModal from "@/components/images-convert/ImageSettingsModal";
+import StudioFlowBar, { FlowOption } from "@/components/studios/StudioFlowBar";
 import { useImageConversionStore } from "@/app/store/useImageConversionStore";
+import {
+  imageConverterSchema,
+  ImageConverterFormValues,
+} from "@/app/lib/schemas/imageConverterSchema";
+import { useImageConversion } from "@/app/hooks/useImageConversion";
+import { IMAGE_FORMAT_OPTIONS } from "@/app/utils/vars";
+
+const IMAGE_SOURCE_OPTIONS = [
+  { id: "all", name: "Source Images", hint: "JPG, PNG, WEBP, HEIC, SVG" },
+];
+
+const IMAGE_FLOW_CATEGORIES = [
+  { id: "all", label: "All Formats" },
+  { id: "raster", label: "Raster" },
+  { id: "vector", label: "Vector" },
+  { id: "tools", label: "Favicon" },
+];
+
+const VALID_IMAGE_FORMATS = new Set([
+  "jpg",
+  "jpeg",
+  "png",
+  "webp",
+  "avif",
+  "gif",
+  "tiff",
+  "bmp",
+  "ico",
+  "svg",
+  "heic",
+  "heif",
+]);
 
 export default function ImagesConvertStudio() {
-  const { files, selectedFormatId, quality } = useImageConversionStore();
+  const {
+    files,
+    selectedFormatId,
+    setSelectedFormatId,
+    quality,
+    width,
+    height,
+    fitMode,
+    rotateAngle,
+    flipHorizontal,
+    flipVertical,
+    grayscale,
+    stripExif,
+    useBackgroundColor,
+    backgroundColor,
+  } = useImageConversionStore();
+
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  const searchParams = useSearchParams();
+  const toolParam = searchParams.get("tool");
+
+  useEffect(() => {
+    if (!toolParam) return;
+    const normalized = toolParam.toLowerCase();
+    if (normalized === "compress-image") {
+      setIsSettingsOpen(true);
+      return;
+    }
+    if (VALID_IMAGE_FORMATS.has(normalized)) {
+      setSelectedFormatId(normalized);
+    }
+  }, [toolParam, setSelectedFormatId]);
+
+  const { convertImages, isPending } = useImageConversion();
+
+  const { handleSubmit } = useForm<ImageConverterFormValues>({
+    resolver: zodResolver(imageConverterSchema),
+    values: {
+      selectedFormatId,
+      quality,
+      width,
+      height,
+      fitMode,
+      rotateAngle,
+      flipHorizontal,
+      flipVertical,
+      grayscale,
+      stripExif,
+      backgroundColor: useBackgroundColor ? backgroundColor : undefined,
+    },
+  });
+
+  const onSubmit: SubmitHandler<ImageConverterFormValues> = useCallback(
+    (values) => {
+      convertImages(values);
+    },
+    [convertImages]
+  );
+
+  const triggerConvert = useCallback(() => {
+    handleSubmit(onSubmit)();
+  }, [handleSubmit, onSubmit]);
+
+  const targetOptions: FlowOption[] = useMemo(
+    () =>
+      IMAGE_FORMAT_OPTIONS.filter((opt) => VALID_IMAGE_FORMATS.has(opt.id)).map(
+        (opt) => ({
+          id: opt.id,
+          name: opt.name,
+          extension: opt.extension,
+          category: opt.category,
+          description: opt.description,
+        })
+      ),
+    []
+  );
+
+  const selectedFormatName = useMemo(
+    () =>
+      targetOptions.find((f) => f.id === selectedFormatId)?.name ??
+      selectedFormatId.toUpperCase(),
+    [targetOptions, selectedFormatId]
+  );
 
   const totalSizeMB = useMemo(() => {
     const bytes = files.reduce((sum, f) => sum + f.size, 0);
@@ -17,75 +134,67 @@ export default function ImagesConvertStudio() {
   }, [files]);
 
   return (
-    <div className="w-full h-full min-h-0 grid grid-cols-1 lg:grid-cols-[220px_1fr_320px] bg-background text-foreground overflow-hidden">
-      {/* Zone 1: Left Navigation Rail (Stitch Images Conversion) */}
-      <StudioCategoryRail activeCategory="images" />
-
-      {/* Zone 2: Main Images Workspace */}
-      <main className="min-w-0 min-h-0 flex flex-col bg-grid-pattern overflow-y-auto lg:overflow-hidden p-4 lg:p-5 gap-4">
-        {/* Stitch Header + Format Flow Banner */}
-        <header className="shrink-0 flex flex-col gap-3 pb-3 border-b border-border">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-foreground">Images Conversion</h1>
-              <p className="text-xs text-muted-foreground">
-                Batch convert, resize, compress, and strip EXIF metadata across 12 image formats.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-lg bg-card border border-border font-mono text-[11px] text-foreground tabular-nums">
-                {files.length} {files.length === 1 ? "FILE" : "FILES"}
-              </span>
-              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                {totalSizeMB} MB total
-              </span>
-            </div>
+    <div className="w-full h-full min-h-0 grid grid-cols-1 lg:grid-cols-[1fr_340px] bg-background text-foreground overflow-y-auto lg:overflow-hidden">
+      {/* Main Images Workspace (Full Width) */}
+      <main className="min-w-0 min-h-0 flex flex-col bg-grid-pattern lg:overflow-hidden p-4 lg:p-6 gap-4">
+        {/* Compact Header */}
+        <header className="shrink-0 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 className="text-lg font-bold tracking-tight text-foreground">
+              Images Conversion
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Batch convert, resize, compress, and strip EXIF metadata across 12 image formats.
+            </p>
           </div>
-
-          <div className="bg-card border border-border rounded-xl p-3 grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <div className="bg-muted/40 border border-border rounded-lg px-3 py-2 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FolderOpen className="w-4 h-4 text-red-500 shrink-0" />
-                <span className="text-xs font-semibold text-foreground">Source Images</span>
-              </div>
-              <span className="font-mono text-[10px] text-muted-foreground">JPG, PNG, WEBP, HEIC</span>
-            </div>
-
-            <div className="flex items-center justify-center gap-1.5 text-muted-foreground">
-              <span className="text-[11px] font-medium">Converted To</span>
-              <ArrowRight className="w-4 h-4 text-red-500" />
-            </div>
-
-            <div className="bg-muted/40 border border-border rounded-lg px-3 py-2 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FileOutput className="w-4 h-4 text-red-500 shrink-0" />
-                <span className="text-xs font-semibold text-foreground">Output Format</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-mono text-[10px] text-muted-foreground">Q{quality}%</span>
-                <span className="px-1.5 py-0.5 rounded bg-red-600 text-white font-mono text-[10px] font-bold uppercase shrink-0">
-                  {selectedFormatId}
-                </span>
-              </div>
-            </div>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-1 rounded-lg bg-card border border-border font-mono text-[11px] text-foreground tabular-nums">
+              {files.length} {files.length === 1 ? "IMAGE" : "IMAGES"}
+            </span>
+            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+              {totalSizeMB} MB · Q{quality}%
+            </span>
           </div>
         </header>
 
-        {/* Two-Column Upload + Format/Tools Grid */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto md:overflow-hidden studio-scrollbar">
-          <div className="min-h-[420px] md:h-full min-h-0">
-            <UploadColumn />
-          </div>
-          <div className="min-h-[420px] md:h-full min-h-0">
-            <TypeSelectionColumn />
-          </div>
+        {/* Source -> Target Searchable Dropdown + Settings + Convert Bar */}
+        <StudioFlowBar
+          sourceLabel="Source Images"
+          sourceOptions={IMAGE_SOURCE_OPTIONS}
+          targetOptions={targetOptions}
+          selectedTargetId={selectedFormatId}
+          onSelectTarget={setSelectedFormatId}
+          categories={IMAGE_FLOW_CATEGORIES}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          onConvert={triggerConvert}
+          isConverting={isPending}
+          convertDisabled={files.length === 0 || isPending}
+          convertLabel="Convert"
+          accent="red"
+        />
+
+        {/* Expanded Full-Width Upload / Queue Area */}
+        <div className="flex-1 min-h-[360px] lg:min-h-0">
+          <UploadColumn />
         </div>
       </main>
 
-      {/* Zone 3: Right Output Section Sidebar */}
-      <aside aria-label="Output Section" className="min-h-[360px] lg:h-full min-h-0 border-t lg:border-t-0 lg:border-l border-border bg-card/40 p-4">
+      {/* Full-Height Right Output Panel */}
+      <aside
+        aria-label="Output Section"
+        className="min-h-[340px] lg:h-full lg:min-h-0 border-t lg:border-t-0 lg:border-l border-border bg-card/40 p-4 flex flex-col"
+      >
         <OutputColumn />
       </aside>
+
+      {/* Pop-up Settings Modal */}
+      <ImageSettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        selectedFormatName={selectedFormatName}
+        onApplyAndConvert={triggerConvert}
+        convertDisabled={files.length === 0 || isPending}
+      />
     </div>
   );
 }

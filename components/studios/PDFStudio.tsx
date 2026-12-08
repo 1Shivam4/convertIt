@@ -1,97 +1,220 @@
 "use client";
 
-import { useMemo } from "react";
-import { ArrowRight, FolderOpen, FileOutput } from "lucide-react";
-import StudioCategoryRail from "@/components/studios/StudioCategoryRail";
+import { useState, useMemo, useCallback, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import StudioFlowBar from "@/components/studios/StudioFlowBar";
 import PDFUploadColumn from "@/components/pdf-convert/PDFUploadColumn";
-import PDFTypeSelectionColumn from "@/components/pdf-convert/PDFTypeSelectionColumn";
 import PDFOutputColumn from "@/components/pdf-convert/PDFOutputColumn";
+import PDFSettingsModal from "@/components/pdf-convert/PDFSettingsModal";
 import { usePDFConversionStore } from "@/app/store/usePDFConversionStore";
-import { PDF_FORMAT_OPTIONS } from "@/app/utils/vars";
+import { PDF_FORMAT_OPTIONS, PDF_CATEGORIES } from "@/app/utils/vars";
+import { pdfConverterSchema, PDFConverterFormValues } from "@/app/lib/schemas/pdfConverterSchema";
+import { usePDFConversion } from "@/app/hooks/usePDFConversion";
+
+const PDF_SOURCES = [
+  { id: "pdf", name: "PDF Document", hint: ".pdf" },
+  { id: "docx", name: "Word (DOCX/DOC)", hint: ".docx, .doc" },
+  { id: "xlsx", name: "Excel (XLSX/CSV)", hint: ".xlsx, .csv" },
+  { id: "pptx", name: "PowerPoint", hint: ".pptx, .ppt" },
+  { id: "images", name: "Images (JPG/PNG)", hint: "Images to PDF" },
+  { id: "markup", name: "Markdown / HTML", hint: ".md, .html" },
+];
+
+const CONFIG_REQUIRED_PDF_TOOLS = new Set([
+  "compress",
+  "rotate",
+  "pdfa",
+  "encrypt",
+  "decrypt",
+  "watermark",
+  "split",
+  "images-to-pdf",
+  "html-to-pdf",
+  "markdown-to-pdf",
+  "edit",
+  "stamp",
+]);
 
 export default function PDFStudio() {
-  const { files, file, selectedFormatId } = usePDFConversionStore();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const toolParam = searchParams.get("tool");
+
+  const { files, file, stage, selectedPages, setSelectedFormatId } = usePDFConversionStore();
+  const { convertDocument, isPending } = usePDFConversion();
+
+  const [sourceId, setSourceId] = useState("pdf");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const sourceLabel = useMemo(() => PDF_SOURCES.find((s) => s.id === sourceId)?.name || "PDF Document", [sourceId]);
+
+  const activeFile = file || files[0] || null;
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm<PDFConverterFormValues>({
+    resolver: zodResolver(pdfConverterSchema),
+    defaultValues: {
+      selectedFormatId: toolParam && PDF_FORMAT_OPTIONS.some((f) => f.id === toolParam) ? toolParam : "compress",
+      compressionLevel: "recommended",
+      compressionPercent: 55,
+      rotateAngle: "90",
+      pdfaVersion: "PDF/A-1b",
+      password: "",
+      splitMode: "range",
+      splitEveryN: 2,
+      splitSpan: "",
+      watermarkText: "CONFIDENTIAL",
+      htmlContent: "",
+      markdownContent: "",
+      pageSize: "A4",
+      orientation: "portrait",
+      margin: "small",
+      fit: "contain",
+      editOperationsJson: "[]",
+      stampOpacity: 0.85,
+      stampPosition: "c",
+    },
+  });
+
+  const selectedFormatId = watch("selectedFormatId");
+
+  useEffect(() => {
+    if (toolParam && PDF_FORMAT_OPTIONS.some((f) => f.id === toolParam)) {
+      setValue("selectedFormatId", toolParam, { shouldValidate: true });
+      setSelectedFormatId(toolParam);
+    }
+  }, [toolParam, setValue, setSelectedFormatId]);
+
+  useEffect(() => {
+    if (selectedPages.length > 0 && selectedFormatId === "split") {
+      setValue("splitSpan", selectedPages.map((p) => p + 1).join(", "), { shouldValidate: true });
+    }
+  }, [selectedPages, selectedFormatId, setValue]);
+
+  // Auto-populate HTML / Markdown source from uploaded .html or .md file
+  useEffect(() => {
+    if (!activeFile) return;
+    if (selectedFormatId === "html-to-pdf" && /\.(html?|txt)$/i.test(activeFile.name)) {
+      activeFile.text().then((txt) => {
+        if (txt) setValue("htmlContent", txt, { shouldValidate: true });
+      }).catch(() => {});
+    } else if (selectedFormatId === "markdown-to-pdf" && /\.(md|markdown|txt)$/i.test(activeFile.name)) {
+      activeFile.text().then((txt) => {
+        if (txt) setValue("markdownContent", txt, { shouldValidate: true });
+      }).catch(() => {});
+    }
+  }, [activeFile, selectedFormatId, setValue]);
 
   const targetFormat = useMemo(
     () => PDF_FORMAT_OPTIONS.find((f) => f.id === selectedFormatId) || PDF_FORMAT_OPTIONS[0],
-    [selectedFormatId]
+    [selectedFormatId],
   );
 
-  const totalSizeMB = useMemo(() => {
+  const totalBytes = useMemo(() => {
     const all = files.length > 0 ? files : file ? [file] : [];
-    const bytes = all.reduce((sum, f) => sum + f.size, 0);
-    return (bytes / (1024 * 1024)).toFixed(2);
+    return all.reduce((sum, f) => sum + f.size, 0);
   }, [files, file]);
+
+  const totalSizeMB = useMemo(() => (totalBytes / (1024 * 1024)).toFixed(2), [totalBytes]);
 
   const docCount = files.length > 0 ? files.length : file ? 1 : 0;
 
+  const handleSelectTarget = useCallback(
+    (fmtId: string) => {
+      setValue("selectedFormatId", fmtId, { shouldValidate: true });
+      setSelectedFormatId(fmtId);
+      if (fmtId === "images-to-pdf") setSourceId("images");
+      else if (fmtId === "html-to-pdf" || fmtId === "markdown-to-pdf") setSourceId("markup");
+      else if (fmtId === "pdf" && sourceId === "pdf") setSourceId("docx");
+      router.replace(`/pdf?tool=${fmtId}`, { scroll: false });
+    },
+    [setValue, setSelectedFormatId, router, sourceId],
+  );
+
+  const handleSelectSource = useCallback(
+    (srcId: string) => {
+      setSourceId(srcId);
+      if (srcId === "images") handleSelectTarget("images-to-pdf");
+      else if (srcId === "docx" || srcId === "xlsx" || srcId === "pptx") {
+        handleSelectTarget("pdf");
+      }
+    },
+    [handleSelectTarget],
+  );
+
+  const triggerConvert = useCallback(() => {
+    void handleSubmit((values) => convertDocument(values))();
+  }, [handleSubmit, convertDocument]);
+
+  const needsConfig = CONFIG_REQUIRED_PDF_TOOLS.has(selectedFormatId);
+  const showOutputView = stage === "converting" || stage === "completed" || stage === "error";
+
+  const handleSmartConvert = useCallback(() => {
+    if (needsConfig) {
+      setSettingsOpen(true);
+      return;
+    }
+    triggerConvert();
+  }, [needsConfig, triggerConvert]);
+
   return (
-    <div className="w-full h-full min-h-0 grid grid-cols-1 lg:grid-cols-[220px_1fr_320px] bg-background text-foreground overflow-hidden">
-      {/* Zone 1: Left Navigation Rail (Stitch Document Conversion) */}
-      <StudioCategoryRail activeCategory="documents" />
+    <div className="w-full h-full min-h-0 flex flex-col p-4 lg:p-5 bg-background text-foreground overflow-y-auto lg:overflow-hidden">
+      {/* Single-Screen Full-Width Workspace */}
+      <main className="min-w-0 min-h-0 flex-1 flex flex-col gap-4 lg:h-full">
+        <StudioFlowBar
+          sourceLabel={sourceLabel}
+          sourceOptions={PDF_SOURCES}
+          onSelectSource={handleSelectSource}
+          targetOptions={PDF_FORMAT_OPTIONS}
+          selectedTargetId={selectedFormatId}
+          onSelectTarget={handleSelectTarget}
+          categories={[...PDF_CATEGORIES]}
+          showSettingsButton={needsConfig}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onConvert={handleSmartConvert}
+          isConverting={isPending}
+          convertDisabled={!activeFile && selectedFormatId !== "html-to-pdf" && selectedFormatId !== "markdown-to-pdf"}
+          convertLabel="Convert"
+          accent="red"
+        />
 
-      {/* Zone 2: Main Document Workspace */}
-      <main className="min-w-0 min-h-0 flex flex-col bg-grid-pattern overflow-y-auto lg:overflow-hidden p-4 lg:p-5 gap-4">
-        {/* Stitch Header + Format Flow Banner */}
-        <header className="shrink-0 flex flex-col gap-3 pb-3 border-b border-border">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-foreground">Document Conversion</h1>
-              <p className="text-xs text-muted-foreground">
-                Convert office files, images, and markdown into print-ready documents or edit PDFs.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-lg bg-card border border-border font-mono text-[11px] text-foreground tabular-nums">
-                {docCount} {docCount === 1 ? "DOCUMENT" : "DOCUMENTS"}
-              </span>
-              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                {totalSizeMB} MB total
-              </span>
-            </div>
-          </div>
-
-          <div className="bg-card border border-border rounded-xl p-3 grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <div className="bg-muted/40 border border-border rounded-lg px-3 py-2 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FolderOpen className="w-4 h-4 text-red-500 shrink-0" />
-                <span className="text-xs font-semibold text-foreground">Source Files</span>
-              </div>
-              <span className="font-mono text-[10px] text-muted-foreground">PDF, DOCX, PPTX, IMG</span>
-            </div>
-
-            <div className="flex items-center justify-center gap-1.5 text-muted-foreground">
-              <span className="text-[11px] font-medium">Converted To</span>
-              <ArrowRight className="w-4 h-4 text-red-500" />
-            </div>
-
-            <div className="bg-muted/40 border border-border rounded-lg px-3 py-2 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FileOutput className="w-4 h-4 text-red-500 shrink-0" />
-                <span className="text-xs font-semibold text-foreground truncate">{targetFormat.name}</span>
-              </div>
-              <span className="px-1.5 py-0.5 rounded bg-red-600 text-white font-mono text-[10px] font-bold uppercase shrink-0">
-                {targetFormat.extension.replace(".", "") || "PDF"}
-              </span>
-            </div>
-          </div>
-        </header>
-
-        {/* Two-Column Upload + Operations Grid */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto md:overflow-hidden studio-scrollbar">
-          <div className="min-h-[420px] md:h-full min-h-0">
-            <PDFUploadColumn />
-          </div>
-          <div className="min-h-[420px] md:h-full min-h-0">
-            <PDFTypeSelectionColumn />
-          </div>
+        {/* Single-Screen Canvas: Upload/Queue OR Converting/Result/Error */}
+        <div className="flex-1 min-h-[380px] lg:min-h-0">
+          {showOutputView ? (
+            <PDFOutputColumn onRetry={triggerConvert} />
+          ) : (
+            <PDFUploadColumn
+              sourceId={sourceId}
+              onConvert={handleSmartConvert}
+              selectedFormatName={targetFormat.name}
+            />
+          )}
         </div>
       </main>
 
-      {/* Zone 3: Right Output Section Sidebar */}
-      <aside aria-label="Output Section" className="min-h-[360px] lg:h-full min-h-0 border-t lg:border-t-0 lg:border-l border-border bg-card/40 p-4">
-        <PDFOutputColumn />
-      </aside>
+      <PDFSettingsModal
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        selectedFormatId={selectedFormatId}
+        selectedFormatName={targetFormat.name}
+        activeFile={activeFile}
+        totalSizeBytes={totalBytes}
+        register={register}
+        setValue={setValue}
+        watch={watch}
+        errors={errors}
+        onApplyAndConvert={() => {
+          setSettingsOpen(false);
+          triggerConvert();
+        }}
+      />
     </div>
   );
 }

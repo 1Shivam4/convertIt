@@ -87,3 +87,30 @@ export async function mergePDFDocuments(
 
   return mergedDoc.save();
 }
+
+/**
+ * Splits a PDF into sequential chunks of `chunkSize` pages.
+ * Use chunkSize = 1 to split every page into its own PDF.
+ */
+export async function splitPDFIntoChunks(
+  pdfBuffer: ArrayBuffer | Uint8Array,
+  chunkSize: number
+): Promise<Array<{ fileName: string; bytes: Uint8Array }>> {
+  const srcDoc = await PDFDocument.load(pdfBuffer);
+  const totalPages = srcDoc.getPageCount();
+  const safeSize = Math.max(1, Math.floor(chunkSize));
+  const chunks: Array<{ fileName: string; bytes: Uint8Array }> = [];
+
+  for (let start = 0; start < totalPages; start += safeSize) {
+    const end = Math.min(start + safeSize, totalPages);
+    const indices = Array.from({ length: end - start }, (_, i) => start + i);
+    const chunkDoc = await PDFDocument.create();
+    const copied = await chunkDoc.copyPages(srcDoc, indices);
+    copied.forEach((p) => chunkDoc.addPage(p));
+    const bytes = await chunkDoc.save();
+    const label = safeSize === 1 ? `page_${start + 1}.pdf` : `pages_${start + 1}-${end}.pdf`;
+    chunks.push({ fileName: label, bytes });
+  }
+
+  return chunks;
+}

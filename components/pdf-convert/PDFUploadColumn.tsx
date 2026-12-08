@@ -1,32 +1,50 @@
 "use client";
 
-import { useRef, useState, useEffect, ChangeEvent, DragEvent } from "react";
+import { useRef, useState, useEffect, useMemo, useCallback, ChangeEvent, DragEvent } from "react";
 import {
   FileText,
   CloudUpload,
   Plus,
   Trash2,
   Layers,
-  Sparkles,
-  Eye,
-  CheckCircle2,
   X,
-  FileCode,
-  FileSpreadsheet,
+  ArrowUp,
+  ArrowDown,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { usePDFConversionStore } from "@/app/store/usePDFConversionStore";
 import { useSession } from "@/app/lib/auth-client";
 import { PLAN_LIMITS, formatFileSize, type Plan } from "@/app/lib/plans";
-import { isPdfFile, isDocumentForPdf } from "@/app/lib/file/pdf-format-guards";
-import { isSupportedImageFile } from "@/app/lib/file/image-format-guards";
+import {
+  isPdfFile,
+  matchesPdfSource,
+  PDF_SOURCE_FILTERS,
+} from "@/app/lib/file/pdf-format-guards";
 import PDFPageGrid from "@/components/pdf-converter/PDFPageGrid";
 
-export default function PDFUploadColumn() {
+interface PDFUploadColumnProps {
+  sourceId?: string;
+  onConvert?: () => void;
+  selectedFormatName?: string;
+}
+
+export default function PDFUploadColumn({
+  sourceId = "pdf",
+  onConvert,
+  selectedFormatName,
+}: PDFUploadColumnProps = {}) {
   const { data: session } = useSession();
-  const userPlan: Plan = session?.user
-    ? (((session.user as any).plan as Plan) ?? "FREE")
-    : "GUEST";
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const userPlan: Plan =
+    mounted && session?.user
+      ? (((session.user as any).plan as Plan) ?? "FREE")
+      : "GUEST";
   const planLimits = PLAN_LIMITS[userPlan];
 
   const {
@@ -35,10 +53,10 @@ export default function PDFUploadColumn() {
     selectedIndex,
     selectedFormatId,
     stage,
-    setFile,
     addFiles,
     removeFile,
     setSelectedIndex,
+    reorderFiles,
     clearFiles,
     setPageManipulations,
     pageRotations,
@@ -48,14 +66,24 @@ export default function PDFUploadColumn() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [showPageGrid, setShowPageGrid] = useState(false);
+  const [pageModalOpen, setPageModalOpen] = useState(false);
   const [pageCount, setPageCount] = useState<number | null>(null);
 
   const activeFile = files[selectedIndex] || file || null;
 
-  // Extract page count for PDF using pdf-lib if possible
+  const effectiveSourceId = useMemo(
+    () => (selectedFormatId === "images-to-pdf" ? "images" : sourceId),
+    [selectedFormatId, sourceId]
+  );
+
+  const sourceFilter = useMemo(
+    () => PDF_SOURCE_FILTERS[effectiveSourceId] ?? PDF_SOURCE_FILTERS.pdf,
+    [effectiveSourceId]
+  );
+
+  // Extract page count for the PDF opened in the large modal
   useEffect(() => {
-    if (!activeFile || !isPdfFile(activeFile)) {
+    if (!pageModalOpen || !activeFile || !isPdfFile(activeFile)) {
       setPageCount(null);
       return;
     }
@@ -74,64 +102,96 @@ export default function PDFUploadColumn() {
     return () => {
       isMounted = false;
     };
-  }, [activeFile]);
+  }, [pageModalOpen, activeFile]);
 
-  const handleIncomingFiles = (incoming: File[]) => {
-    const valid = incoming.filter((f) =>
-      selectedFormatId === "images-to-pdf"
-        ? isSupportedImageFile(f)
-        : isPdfFile(f) || isDocumentForPdf(f) || isSupportedImageFile(f)
-    );
+  const handleIncomingFiles = useCallback(
+    (incoming: File[]) => {
+      const valid = incoming.filter((f) => matchesPdfSource(f, effectiveSourceId));
+      const rejectedCount = incoming.length - valid.length;
 
-    if (valid.length === 0) {
-      toast.error(
-        selectedFormatId === "images-to-pdf"
-          ? "Please select supported images (JPG, PNG, WebP, GIF, BMP, TIFF, SVG)."
-          : "Please select a PDF, document (DOCX, XLSX, PPTX, TXT, MD, HTML), or image."
-      );
-      return;
-    }
-
-    for (const f of valid) {
-      if (f.size > planLimits.maxFileSizeBytes) {
-        toast.error(`"${f.name}" exceeds the ${planLimits.label} limit of ${formatFileSize(planLimits.maxFileSizeBytes)}.`);
+      if (valid.length === 0) {
+        toast.error(`Only ${sourceFilter.label} files are allowed for the selected source.`);
         return;
       }
-    }
 
-    addFiles(valid);
-    toast.success(`Loaded ${valid.length} file${valid.length > 1 ? "s" : ""}`);
-  };
+      if (rejectedCount > 0) {
+        toast.warning(
+          `Skipped ${rejectedCount} file${rejectedCount > 1 ? "s" : ""} — only ${sourceFilter.label} allowed.`
+        );
+      }
 
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-    if (stage === "converting") return;
-    const dropped = Array.from(e.dataTransfer.files);
-    handleIncomingFiles(dropped);
-  };
+      for (const f of valid) {
+        if (f.size > planLimits.maxFileSizeBytes) {
+          toast.error(
+            `"${f.name}" exceeds the ${planLimits.label} limit of ${formatFileSize(planLimits.maxFileSizeBytes)}.`
+          );
+          return;
+        }
+      }
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      handleIncomingFiles(Array.from(e.target.files));
-    }
-    e.target.value = "";
-  };
+      addFiles(valid);
+      toast.success(`Loaded ${valid.length} file${valid.length > 1 ? "s" : ""}`);
+    },
+    [effectiveSourceId, sourceFilter.label, planLimits, addFiles]
+  );
+
+  const handleDrop = useCallback(
+    (e: DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      setIsDragging(false);
+      if (stage === "converting") return;
+      handleIncomingFiles(Array.from(e.dataTransfer.files));
+    },
+    [stage, handleIncomingFiles]
+  );
+
+  const handleFileChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => {
+      if (e.target.files && e.target.files.length > 0) {
+        handleIncomingFiles(Array.from(e.target.files));
+      }
+      e.target.value = "";
+    },
+    [handleIncomingFiles]
+  );
+
+  const openPagesModalForIndex = useCallback(
+    (idx: number) => {
+      setSelectedIndex(idx);
+      setPageModalOpen(true);
+    },
+    [setSelectedIndex]
+  );
 
   return (
-    <section className="h-full flex flex-col min-h-0 studio-card p-4 sm:p-5 overflow-hidden">
-      {/* ── Column Header ─────────────────────────────────────────────── */}
+    <section
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (stage !== "converting") setIsDragging(true);
+      }}
+      onDragLeave={(e) => {
+        e.preventDefault();
+        setIsDragging(false);
+      }}
+      onDrop={handleDrop}
+      className={`h-full flex flex-col min-h-0 studio-card p-4 sm:p-5 overflow-hidden transition-colors ${
+        isDragging ? "ring-2 ring-red-500/60" : ""
+      }`}
+    >
+      {/* ── Header ─────────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between shrink-0 pb-3 sm:pb-4 border-b border-border">
         <div className="flex items-center gap-3">
           <div className="studio-badge-step">
             <FileText className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="studio-step-title">1. Document &amp; Files</h2>
+            <h2 className="studio-step-title">
+              {files.length > 0 ? `Uploaded Files (${files.length})` : "1. Document & Files"}
+            </h2>
             <p className="studio-step-subtitle">
               {files.length > 0
-                ? `${files.length} document${files.length > 1 ? "s" : ""} in queue`
-                : "Upload or drop documents to begin"}
+                ? "Click any PDF card to organize pages in a large preview"
+                : `Accepts ${sourceFilter.label}`}
             </p>
           </div>
         </div>
@@ -151,7 +211,7 @@ export default function PDFUploadColumn() {
               type="button"
               onClick={clearFiles}
               disabled={stage === "converting"}
-              className="p-1 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
               title="Clear all files"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -164,27 +224,17 @@ export default function PDFUploadColumn() {
         ref={fileInputRef}
         type="file"
         multiple
-        accept=".pdf,.docx,.doc,.xlsx,.xls,.pptx,.ppt,.odt,.rtf,.txt,.html,.md,.csv,.epub,image/*,application/pdf"
+        accept={sourceFilter.accept}
         onChange={handleFileChange}
         className="hidden"
       />
 
-      {/* ── Scrollable Body ────────────────────────────────────────────── */}
-      <div className="flex-1 min-h-0 overflow-y-auto studio-scrollbar pt-3 space-y-4">
-        {/* Dropzone Area (Shown if no files, or minimal banner if files exist) */}
+      {/* ── Body ───────────────────────────────────────────────────────── */}
+      <div className="flex-1 min-h-0 overflow-y-auto studio-scrollbar pt-4">
         {files.length === 0 ? (
           <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-            }}
-            onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
-            className={`studio-dropzone p-8 text-center cursor-pointer flex flex-col items-center justify-center min-h-[280px] gap-3.5 ${
+            className={`studio-dropzone p-8 text-center cursor-pointer flex flex-col items-center justify-center min-h-[280px] h-full gap-3.5 ${
               isDragging ? "drag-active" : ""
             }`}
           >
@@ -193,161 +243,212 @@ export default function PDFUploadColumn() {
             </div>
             <div>
               <p className="text-sm font-semibold text-foreground">
-                Drag &amp; drop PDF or documents here
+                Drag &amp; drop {sourceFilter.label} here
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Supports PDF, Word (DOCX), Excel (XLSX), PPTX, Text, and Markdown
+                Strictly accepts {sourceFilter.label} for the selected source
               </p>
             </div>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs font-medium text-foreground">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-secondary border border-border text-xs font-medium text-foreground">
               <span>Browse files from device</span>
             </div>
           </div>
         ) : (
-          <>
-            {/* Active Document Card Preview */}
-            {activeFile && (
-              <div className="p-3.5 rounded-xl bg-card border border-border space-y-3 shadow-sm">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-red-600/15 border border-red-500/30 flex items-center justify-center text-red-500 shrink-0">
-                      <FileText className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="text-xs font-bold text-foreground truncate max-w-[200px]" title={activeFile.name}>
-                        {activeFile.name}
-                      </h4>
-                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-muted-foreground">
-                        <span>{formatFileSize(activeFile.size)}</span>
-                        {pageCount !== null && (
-                          <>
-                            <span>•</span>
-                            <span className="text-red-500 font-medium">{pageCount} page{pageCount > 1 ? "s" : ""}</span>
-                          </>
-                        )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+            {files.map((f, idx) => {
+              const isSelected = idx === selectedIndex;
+              const isPdf = isPdfFile(f);
+              return (
+                <div
+                  key={`${f.name}-${idx}`}
+                  onClick={() => (isPdf ? openPagesModalForIndex(idx) : setSelectedIndex(idx))}
+                  className={`p-3.5 rounded-xl border flex flex-col justify-between gap-3 cursor-pointer transition-all ${
+                    isSelected
+                      ? "bg-red-500/5 border-red-500/40 shadow-sm"
+                      : "bg-card border-border hover:border-red-500/30 hover:bg-accent/30"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-9 h-9 rounded-lg bg-red-600/10 border border-red-500/20 flex items-center justify-center text-red-500 shrink-0">
+                        <FileText className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-foreground truncate" title={f.name}>
+                          {f.name}
+                        </p>
+                        <p className="text-[11px] font-mono text-muted-foreground">
+                          #{idx + 1} · {formatFileSize(f.size)}
+                        </p>
                       </div>
                     </div>
-                  </div>
 
-                  {isPdfFile(activeFile) && (
                     <button
                       type="button"
-                      onClick={() => setShowPageGrid(!showPageGrid)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all flex items-center gap-1 cursor-pointer ${
-                        showPageGrid
-                          ? "bg-red-600 text-white border-red-500"
-                          : "bg-secondary text-foreground hover:bg-secondary/80 border-border"
-                      }`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeFile(idx);
+                      }}
+                      disabled={stage === "converting"}
+                      title="Remove file"
+                      className="p-1 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors shrink-0 cursor-pointer"
                     >
-                      <Layers className="w-3.5 h-3.5" />
-                      <span>{showPageGrid ? "Hide Grid" : "Pages Grid"}</span>
+                      <X className="w-3.5 h-3.5" />
                     </button>
-                  )}
-                </div>
-
-                {/* Page Manipulations Summary Pill */}
-                {(Object.keys(pageRotations).length > 0 ||
-                  deletedPages.length > 0 ||
-                  selectedPages.length > 0) && (
-                  <div className="flex flex-wrap gap-1.5 pt-2 border-t border-white/5 text-[10px]">
-                    {Object.keys(pageRotations).length > 0 && (
-                      <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                        {Object.keys(pageRotations).length} rotated
-                      </span>
-                    )}
-                    {deletedPages.length > 0 && (
-                      <span className="px-2 py-0.5 rounded-md bg-red-500/10 text-red-300 border border-red-500/20">
-                        {deletedPages.length} deleted
-                      </span>
-                    )}
-                    {selectedPages.length > 0 && (
-                      <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-300 border border-blue-500/20">
-                        {selectedPages.length} selected for extract
-                      </span>
-                    )}
                   </div>
-                )}
-              </div>
-            )}
 
-            {/* Visual Page Grid (When toggled open) */}
-            {showPageGrid && activeFile && isPdfFile(activeFile) && (
-              <div className="p-3 rounded-xl bg-black/40 border border-red-500/20 space-y-2 animate-in fade-in">
-                <div className="flex items-center justify-between pb-2 border-b border-white/10 text-xs">
-                  <span className="font-semibold text-slate-200">Interactive Page Grid</span>
-                  <span className="text-[10px] text-slate-400">Rotate, delete, or pick pages</span>
-                </div>
-                <PDFPageGrid
-                  file={activeFile}
-                  onPageManipulationsChange={setPageManipulations}
-                />
-              </div>
-            )}
-
-            {/* Batch Document List */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400 px-1">
-                <span>Queue ({files.length})</span>
-                <span>Click to view</span>
-              </div>
-
-              <div className="space-y-1.5 max-h-[300px] overflow-y-auto studio-scrollbar pr-1">
-                {files.map((f, idx) => {
-                  const isSelected = idx === selectedIndex;
-                  return (
-                    <div
-                      key={`${f.name}-${idx}`}
-                      onClick={() => setSelectedIndex(idx)}
-                      className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 cursor-pointer transition-all ${
-                        isSelected
-                          ? "bg-red-500/10 border-red-500/40 text-foreground"
-                          : "bg-card border-border text-foreground hover:border-red-500/30 hover:bg-accent/40"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="text-[11px] font-mono text-muted-foreground w-4 text-center shrink-0">
-                          {idx + 1}
-                        </span>
-                        <FileText
-                          className={`w-4 h-4 shrink-0 ${
-                            isSelected ? "text-red-500" : "text-muted-foreground"
-                          }`}
-                        />
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium truncate max-w-[190px] text-foreground">
-                            {f.name}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground">
-                            {formatFileSize(f.size)}
-                          </p>
-                        </div>
-                      </div>
-
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
+                    {isPdf ? (
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          removeFile(idx);
+                          openPagesModalForIndex(idx);
                         }}
-                        disabled={stage === "converting"}
-                        className="p-1 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors shrink-0 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-secondary hover:bg-red-500/10 hover:text-red-500 border border-border text-[11px] font-semibold text-foreground inline-flex items-center gap-1 transition-colors cursor-pointer"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <Layers className="w-3 h-3" />
+                        <span>Pages Grid</span>
+                      </button>
+                    ) : (
+                      <span className="text-[10px] font-mono uppercase text-muted-foreground">
+                        {f.name.split(".").pop()}
+                      </span>
+                    )}
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          reorderFiles(idx, idx - 1);
+                        }}
+                        disabled={idx === 0 || stage === "converting"}
+                        title="Move up"
+                        className="p-1 rounded-lg border border-border bg-background text-muted-foreground hover:text-foreground disabled:opacity-30 cursor-pointer"
+                      >
+                        <ArrowUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          reorderFiles(idx, idx + 1);
+                        }}
+                        disabled={idx === files.length - 1 || stage === "converting"}
+                        title="Move down"
+                        className="p-1 rounded-lg border border-border bg-background text-muted-foreground hover:text-foreground disabled:opacity-30 cursor-pointer"
+                      >
+                        <ArrowDown className="w-3 h-3" />
                       </button>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          </>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Add More Files Card */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={stage === "converting"}
+              className="min-h-[116px] rounded-xl border-2 border-dashed border-border hover:border-red-500/50 hover:bg-red-500/5 text-xs font-semibold text-muted-foreground hover:text-red-500 flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer p-4"
+            >
+              <Plus className="w-5 h-5" />
+              <span>Add More Files</span>
+            </button>
+          </div>
         )}
       </div>
 
-      {/* ── Footer Plan Note ───────────────────────────────────────────── */}
-      <div className="shrink-0 pt-3 border-t border-border text-[11px] text-muted-foreground flex items-center justify-between">
-        <span>Tier: <strong className="text-foreground">{planLimits.label}</strong></span>
-        <span>Max file: <strong className="text-foreground">{formatFileSize(planLimits.maxFileSizeBytes)}</strong></span>
+      {/* ── Footer Plan Note + Convert CTA ─────────────────────────────── */}
+      <div className="shrink-0 pt-3 mt-3 border-t border-border text-[11px] text-muted-foreground flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <span>Tier: <strong className="text-foreground">{planLimits.label}</strong></span>
+          <span>Max: <strong className="text-foreground">{formatFileSize(planLimits.maxFileSizeBytes)}</strong></span>
+        </div>
+        {onConvert && files.length > 0 && (
+          <button
+            type="button"
+            onClick={onConvert}
+            disabled={stage === "converting"}
+            className="w-full sm:w-auto px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Zap className="w-3.5 h-3.5 fill-white" />
+            <span>Convert{selectedFormatName ? ` to ${selectedFormatName}` : ""}</span>
+          </button>
+        )}
       </div>
+
+      {/* ── Large Pop-up Modal for Selected PDF Page Grid ──────────────── */}
+      {pageModalOpen && activeFile && isPdfFile(activeFile) && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setPageModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-5xl max-h-[88vh] bg-card border border-border rounded-2xl p-5 shadow-2xl flex flex-col gap-4 text-card-foreground"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-border shrink-0">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-foreground truncate">
+                  Organize Pages · {activeFile.name}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {pageCount !== null ? `${pageCount} pages · ` : ""}Rotate, delete, or select pages for this PDF
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPageModalOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {(Object.keys(pageRotations).length > 0 ||
+              deletedPages.length > 0 ||
+              selectedPages.length > 0) && (
+              <div className="flex flex-wrap gap-2 text-xs shrink-0">
+                {Object.keys(pageRotations).length > 0 && (
+                  <span className="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/20">
+                    {Object.keys(pageRotations).length} rotated
+                  </span>
+                )}
+                {deletedPages.length > 0 && (
+                  <span className="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/20">
+                    {deletedPages.length} deleted
+                  </span>
+                )}
+                {selectedPages.length > 0 && (
+                  <span className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-500/20">
+                    {selectedPages.length} selected
+                  </span>
+                )}
+              </div>
+            )}
+
+            <div className="flex-1 min-h-0 overflow-y-auto studio-scrollbar pr-1">
+              <PDFPageGrid
+                file={activeFile}
+                onPageManipulationsChange={setPageManipulations}
+              />
+            </div>
+
+            <div className="flex justify-end pt-3 border-t border-border shrink-0">
+              <button
+                type="button"
+                onClick={() => setPageModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-bold text-white cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

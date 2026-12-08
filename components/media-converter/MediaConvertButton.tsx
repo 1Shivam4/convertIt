@@ -9,11 +9,13 @@ import { useMediaConversion } from "@/app/hooks/useMediaConversion";
 interface MediaConvertButtonProps {
   file: File | null;
   onSuccess?: () => void;
+  conversion?: ReturnType<typeof useMediaConversion>;
 }
 
-export function MediaConvertButton({ file, onSuccess }: MediaConvertButtonProps) {
+export function MediaConvertButton({ file, onSuccess, conversion }: MediaConvertButtonProps) {
   const { selectedFormatId } = useMediaConversionStore();
 
+  const localConversion = useMediaConversion(onSuccess);
   const {
     convertMedia,
     isProcessing,
@@ -22,7 +24,7 @@ export function MediaConvertButton({ file, onSuccess }: MediaConvertButtonProps)
     downloadFileName,
     handleManualDownload,
     cancel,
-  } = useMediaConversion(onSuccess);
+  } = conversion ?? localConversion;
 
   const targetFormat = MEDIA_FORMAT_OPTIONS.find(
     (f) => f.id.toLowerCase() === selectedFormatId.toLowerCase(),

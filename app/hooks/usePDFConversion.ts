@@ -5,13 +5,171 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { usePDFConversionStore } from "@/app/store/usePDFConversionStore";
 import { PDF_FORMAT_OPTIONS } from "@/app/utils/vars";
-import { rotatePDFPages, deletePDFPages, extractPDFPages, mergePDFDocuments } from "@/app/lib/pdf/pdfLibUtils";
+import { rotatePDFPages, deletePDFPages, extractPDFPages, mergePDFDocuments, splitPDFIntoChunks } from "@/app/lib/pdf/pdfLibUtils";
 import { renderPdfPagesToImages, extractPdfText } from "@/app/lib/pdf/pdfToImageUtils";
 import { PDFConverterFormValues } from "@/app/lib/schemas/pdfConverterSchema";
 
 interface ActiveJob {
   jobId: string;
   fileName: string;
+}
+
+function uploadFormDataWithProgress(
+  url: string,
+  formData: FormData,
+  signal: AbortSignal,
+  onUploadPercent: (pct: number) => void
+): Promise<{ status: number; contentType: string; blob: Blob }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.responseType = "blob";
+
+    const onAbort = () => xhr.abort();
+    if (signal.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onUploadPercent(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      signal.removeEventListener("abort", onAbort);
+      const contentType = xhr.getResponseHeader("content-type") || "";
+      resolve({ status: xhr.status, contentType, blob: xhr.response });
+    };
+
+    xhr.onerror = () => {
+      signal.removeEventListener("abort", onAbort);
+      reject(new Error("Network error while uploading document."));
+    };
+
+    xhr.onabort = () => {
+      signal.removeEventListener("abort", onAbort);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+
+    xhr.send(formData);
+  });
+}
+
+// Documents above this size skip the Next.js proxy entirely: the browser PUTs the
+// bytes straight into the bucket and the API only orchestrates the job.
+const LARGE_FILE_UPLOAD_THRESHOLD_BYTES = 50 * 1024 * 1024;
+
+// Tools the background worker can run against a bucket-staged file.
+const LARGE_FILE_OFFLOAD_TOOLS = new Set<string>([
+  "compress",
+  "rotate",
+  "flatten",
+  "pdfa",
+  "encrypt",
+  "decrypt",
+  "watermark",
+  "split",
+  "stamp",
+]);
+
+interface PresignedUpload {
+  uploadUrl: string;
+  fileKey: string;
+}
+
+async function requestPresignedUpload(file: File): Promise<PresignedUpload> {
+  const res = await fetch("/api/v1/storage/presign", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      filename: file.name,
+      size: file.size,
+      mimeType: file.type || "application/octet-stream",
+    }),
+  });
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(detail || `Could not prepare the direct upload (status ${res.status}).`);
+  }
+
+  const json = await res.json();
+  const uploadUrl: string = json.uploadUrl || json.upload_url || "";
+  const fileKey: string = json.fileKey || json.file_key || "";
+  if (!uploadUrl || !fileKey) {
+    throw new Error("Storage did not return an upload URL. Please retry.");
+  }
+  return { uploadUrl, fileKey };
+}
+
+function putFileToStorageWithProgress(
+  url: string,
+  file: File,
+  signal: AbortSignal,
+  onUploadPercent: (pct: number) => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+
+    const onAbort = () => xhr.abort();
+    if (signal.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onUploadPercent(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      signal.removeEventListener("abort", onAbort);
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+        return;
+      }
+      reject(
+        new Error(
+          `Direct upload to storage failed (status ${xhr.status}). Verify the bucket CORS rules allow PUT from this origin.`
+        )
+      );
+    };
+
+    xhr.onerror = () => {
+      signal.removeEventListener("abort", onAbort);
+      reject(new Error("Network error while uploading to storage. Verify the bucket CORS rules."));
+    };
+
+    xhr.onabort = () => {
+      signal.removeEventListener("abort", onAbort);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+
+    xhr.send(file);
+  });
+}
+
+// Only the option values the worker understands are forwarded; large in-memory
+// payloads and client-only fields stay in the browser.
+function buildPDFJobOptions(
+  values: PDFConverterFormValues,
+  stampFileKey?: string
+): Record<string, unknown> {
+  const options: Record<string, unknown> = { ...values };
+  delete options.htmlContent;
+  delete options.markdownContent;
+  delete options.editOperationsJson;
+  if (stampFileKey) {
+    options.stampFileKey = stampFileKey;
+  }
+  return options;
 }
 
 type ConversionResult =
@@ -28,6 +186,7 @@ export function usePDFConversion() {
     selectedPages,
     concurrency,
     useQueue,
+    stampFile,
     startConversion,
     completeConversion,
     setError,
@@ -38,10 +197,11 @@ export function usePDFConversion() {
   } = usePDFConversionStore();
 
   const [activeJob, setActiveJob] = useState<ActiveJob | null>(null);
+  const jobStartedAtRef = useRef<number>(0);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // ── 1. TanStack Query: Background Job Status Poller ────────────────────────
-  const { data: jobStatusData } = useQuery({
+  const { data: jobStatusData, error: jobPollError } = useQuery({
     queryKey: ["pdf-job-status", activeJob?.jobId],
     queryFn: async ({ signal }) => {
       if (!activeJob?.jobId) return null;
@@ -52,6 +212,7 @@ export function usePDFConversion() {
       return res.json();
     },
     enabled: Boolean(activeJob?.jobId),
+    retry: 2,
     refetchInterval: (query) => {
       const status = query.state.data?.status;
       if (status === "COMPLETED" || status === "FAILED") return false;
@@ -60,9 +221,35 @@ export function usePDFConversion() {
     refetchIntervalInBackground: true,
   });
 
-  // Handle updates from background query polling
+  // Handle updates & stall/timeout detection from background query polling
   useEffect(() => {
-    if (!jobStatusData || !activeJob) return;
+    if (!activeJob) return;
+
+    if (jobPollError) {
+      const errMsg = jobPollError.message || "Lost connection while polling job status.";
+      setError(errMsg);
+      toast.error(errMsg);
+      setActiveJob(null);
+      return;
+    }
+
+    if (!jobStatusData) return;
+
+    const elapsedMs = jobStartedAtRef.current ? Date.now() - jobStartedAtRef.current : 0;
+    if (jobStatusData.status === "QUEUED" && elapsedMs > 45_000) {
+      const msg = "Worker did not pick up the job within 45s. Make sure the worker daemon (go run ./cmd/worker) is running.";
+      setError(msg);
+      toast.error(msg);
+      setActiveJob(null);
+      return;
+    }
+    if (jobStatusData.status === "PROCESSING" && elapsedMs > 6 * 60_000) {
+      const msg = "Background processing timed out after 6 minutes. Check the worker terminal logs for details.";
+      setError(msg);
+      toast.error(msg);
+      setActiveJob(null);
+      return;
+    }
 
     setJobStatus(jobStatusData.status);
 
@@ -133,6 +320,20 @@ export function usePDFConversion() {
 
       // Step B: Client-Side Page Split / Extraction
       if (values.selectedFormatId === "split" && workingFile) {
+        const mode = values.splitMode ?? "range";
+        const baseName = workingFile.name.substring(0, workingFile.name.lastIndexOf(".")) || "doc";
+
+        if (mode === "each_page" || mode === "every_n") {
+          const buf = await workingFile.arrayBuffer();
+          const chunkSize = mode === "each_page" ? 1 : Math.max(1, values.splitEveryN ?? 2);
+          const chunks = await splitPDFIntoChunks(buf, chunkSize);
+          const JSZip = (await import("jszip")).default;
+          const zip = new JSZip();
+          chunks.forEach((c) => zip.file(c.fileName, c.bytes));
+          const zipBlob = await zip.generateAsync({ type: "blob" });
+          return { mode: "sync", blob: zipBlob, fileName: `${baseName}_split.zip` };
+        }
+
         let targetPages: number[] = [];
         if (selectedPages.length > 0) {
           targetPages = selectedPages;
@@ -157,7 +358,6 @@ export function usePDFConversion() {
           const buf = await workingFile.arrayBuffer();
           const extracted = await extractPDFPages(buf, targetPages);
           const blob = new Blob([extracted.buffer as ArrayBuffer], { type: "application/pdf" });
-          const baseName = workingFile.name.substring(0, workingFile.name.lastIndexOf(".")) || "doc";
           return { mode: "sync", blob, fileName: `${baseName}_split.pdf` };
         }
       }
@@ -191,10 +391,15 @@ export function usePDFConversion() {
 
       // Step F: HTML to PDF
       if (values.selectedFormatId === "html-to-pdf") {
-        if (!values.htmlContent?.trim()) {
-          throw new Error("Please enter HTML content.");
+        const rawHtml = values.htmlContent?.trim()
+          ? values.htmlContent
+          : activeFile
+            ? await activeFile.text()
+            : "";
+        if (!rawHtml.trim()) {
+          throw new Error("Please enter HTML content or upload an .html file.");
         }
-        const htmlBlob = new Blob([values.htmlContent], { type: "text/html" });
+        const htmlBlob = new Blob([rawHtml], { type: "text/html" });
         const htmlFile = new File([htmlBlob], "index.html", { type: "text/html" });
         const formData = new FormData();
         formData.append("files", htmlFile, "index.html");
@@ -213,13 +418,18 @@ export function usePDFConversion() {
 
       // Step G: Markdown to PDF
       if (values.selectedFormatId === "markdown-to-pdf") {
-        if (!values.markdownContent?.trim()) {
-          throw new Error("Please enter Markdown content.");
+        const rawMd = values.markdownContent?.trim()
+          ? values.markdownContent
+          : activeFile
+            ? await activeFile.text()
+            : "";
+        if (!rawMd.trim()) {
+          throw new Error("Please enter Markdown content or upload a .md file.");
         }
-        const htmlWrap = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:sans-serif;max-width:800px;margin:40px auto;padding:0 24px;line-height:1.6}pre{background:#f4f4f4;padding:12px;border-radius:6px;overflow-x:auto}</style></head><body></body></html>`;
+        const htmlWrap = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:800px;margin:40px auto;padding:0 24px;line-height:1.65;color:#111}pre{background:#f4f4f5;padding:12px;border-radius:6px;overflow-x:auto}code{font-family:monospace}</style></head><body>{{ toHTML "document.md" }}</body></html>`;
         const formData = new FormData();
         formData.append("files", new File([new Blob([htmlWrap])], "index.html", { type: "text/html" }));
-        formData.append("files", new File([new Blob([values.markdownContent])], "document.md", { type: "text/markdown" }));
+        formData.append("files", new File([new Blob([rawMd])], "document.md", { type: "text/markdown" }));
 
         const res = await fetch("/api/pdf/markdown-to-pdf", {
           method: "POST",
@@ -311,7 +521,12 @@ export function usePDFConversion() {
               const batchFormData = new FormData();
               batchFormData.append("files", curFile, curFile.name);
 
-              if (values.selectedFormatId === "rotate") {
+              if (values.selectedFormatId === "compress") {
+                batchFormData.append("compressionLevel", values.compressionLevel || "recommended");
+                if (values.compressionPercent) {
+                  batchFormData.append("compressionPercent", String(values.compressionPercent));
+                }
+              } else if (values.selectedFormatId === "rotate") {
                 batchFormData.append("rotateAngle", values.rotateAngle);
               } else if (values.selectedFormatId === "encrypt") {
                 batchFormData.append("userPassword", values.password);
@@ -322,6 +537,13 @@ export function usePDFConversion() {
                 batchFormData.append("pdfa", values.pdfaVersion);
               } else if (values.selectedFormatId === "watermark" && values.watermarkText) {
                 batchFormData.append("watermarkText", values.watermarkText);
+              } else if (values.selectedFormatId === "stamp") {
+                if (!stampFile) {
+                  throw new Error("Please upload a Stamp PDF file in settings.");
+                }
+                batchFormData.append("stamp", stampFile, stampFile.name);
+                batchFormData.append("stampOpacity", String(values.stampOpacity ?? 0.85));
+                batchFormData.append("stampPosition", values.stampPosition || "c");
               }
 
               const batchRes = await fetch(formatDef.endpoint, {
@@ -368,12 +590,96 @@ export function usePDFConversion() {
         return { mode: "sync", blob: zipBlob, fileName: `${baseName}_converted_batch.zip` };
       }
 
+      // Step I0: Large-File Handoff (> 50 MB)
+      // presign -> browser PUT directly into S3/MinIO/R2 -> async worker job.
+      // This keeps multi-hundred-MB documents out of the Next.js request pipeline.
+      if (
+        workingFile &&
+        workingFile.size > LARGE_FILE_UPLOAD_THRESHOLD_BYTES &&
+        LARGE_FILE_OFFLOAD_TOOLS.has(values.selectedFormatId)
+      ) {
+        const offloadBaseName =
+          workingFile.name.substring(0, workingFile.name.lastIndexOf(".")) || workingFile.name;
+        const offloadFileName = `${offloadBaseName}${formatDef.extension}`;
+
+        setProgress(2);
+
+        const presigned = await requestPresignedUpload(workingFile);
+        await putFileToStorageWithProgress(
+          presigned.uploadUrl,
+          workingFile,
+          controller.signal,
+          (uploadPct) => {
+            setProgress(Math.max(2, Math.min(70, Math.round(uploadPct * 0.7))));
+          }
+        );
+
+        // The Stamp tool needs a second document; stage it through the same flow.
+        let stampFileKey: string | undefined;
+        if (values.selectedFormatId === "stamp") {
+          if (!stampFile) {
+            throw new Error("Please upload a Stamp PDF file in settings.");
+          }
+          const stampPresign = await requestPresignedUpload(stampFile);
+          await putFileToStorageWithProgress(
+            stampPresign.uploadUrl,
+            stampFile,
+            controller.signal,
+            (uploadPct) => {
+              setProgress(Math.max(70, Math.min(78, 70 + Math.round(uploadPct * 0.08))));
+            }
+          );
+          stampFileKey = stampPresign.fileKey;
+        }
+
+        setProgress(80);
+
+        const jobRes = await fetch("/api/v1/jobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fileKey: presigned.fileKey,
+            targetFormat: values.selectedFormatId,
+            type: "pdf",
+            options: buildPDFJobOptions(values, stampFileKey),
+          }),
+          signal: controller.signal,
+        });
+
+        if (!jobRes.ok) {
+          const errBody = await jobRes.text().catch(() => "");
+          let detail = `status ${jobRes.status}`;
+          try {
+            const parsed = JSON.parse(errBody);
+            if (parsed.error) detail = parsed.error;
+            else if (parsed.message) detail = parsed.message;
+          } catch {
+            if (errBody && errBody.length < 250) detail = errBody;
+          }
+          throw new Error(`Failed to queue the large document: ${detail}`);
+        }
+
+        const jobJson = await jobRes.json();
+        const jobId: string = jobJson.jobId || jobJson.job_id || jobJson.id || "";
+        if (!jobId) {
+          throw new Error("The server did not return a background job id.");
+        }
+
+        setProgress(85);
+        return { mode: "async", jobId, fileName: offloadFileName };
+      }
+
       // Step I: Standard Single Document Request
       if (!workingFile) throw new Error("No file available for conversion.");
       const formData = new FormData();
       formData.append("files", workingFile, workingFile.name);
 
-      if (values.selectedFormatId === "rotate") {
+      if (values.selectedFormatId === "compress") {
+        formData.append("compressionLevel", values.compressionLevel || "recommended");
+        if (values.compressionPercent) {
+          formData.append("compressionPercent", String(values.compressionPercent));
+        }
+      } else if (values.selectedFormatId === "rotate") {
         formData.append("rotateAngle", values.rotateAngle);
       } else if (values.selectedFormatId === "encrypt") {
         formData.append("userPassword", values.password);
@@ -384,6 +690,13 @@ export function usePDFConversion() {
         formData.append("pdfa", values.pdfaVersion);
       } else if (values.selectedFormatId === "watermark" && values.watermarkText) {
         formData.append("watermarkText", values.watermarkText);
+      } else if (values.selectedFormatId === "stamp") {
+        if (!stampFile) {
+          throw new Error("Please upload a Stamp PDF file in settings.");
+        }
+        formData.append("stamp", stampFile, stampFile.name);
+        formData.append("stampOpacity", String(values.stampOpacity ?? 0.85));
+        formData.append("stampPosition", values.stampPosition || "c");
       }
 
       let requestUrl = formatDef.endpoint;
@@ -392,14 +705,21 @@ export function usePDFConversion() {
         formData.append("forceAsync", "true");
       }
 
-      const res = await fetch(requestUrl, {
-        method: "POST",
-        body: formData,
-        signal: controller.signal,
-      });
+      setProgress(2);
+      const xhrRes = await uploadFormDataWithProgress(
+        requestUrl,
+        formData,
+        controller.signal,
+        (uploadPct) => {
+          const scaled = Math.max(2, Math.min(70, Math.round(uploadPct * 0.7)));
+          setProgress(scaled);
+        }
+      );
 
-      if (!res.ok && res.status !== 202) {
-        const errText = await res.text().catch(() => "Conversion failed");
+      setProgress(75);
+
+      if ((xhrRes.status < 200 || xhrRes.status >= 300) && xhrRes.status !== 202) {
+        const errText = await xhrRes.blob.text().catch(() => "Conversion failed");
         let msg = errText;
         try {
           const parsed = JSON.parse(errText);
@@ -408,24 +728,23 @@ export function usePDFConversion() {
         } catch {
           if (errText && errText.length < 250) msg = errText;
         }
-        throw new Error(msg || `Server error (status ${res.status})`);
+        throw new Error(msg || `Server error (status ${xhrRes.status})`);
       }
 
       const baseName = workingFile.name.substring(0, workingFile.name.lastIndexOf(".")) || workingFile.name;
       const finalFileName = `${baseName}${formatDef.extension}`;
 
       // Handle BullMQ async response
-      const contentType = res.headers.get("content-type") || "";
-      if (res.status === 202 || contentType.includes("application/json")) {
-        const json = await res.json();
+      if (xhrRes.status === 202 || xhrRes.contentType.includes("application/json")) {
+        const jsonText = await xhrRes.blob.text();
+        const json = JSON.parse(jsonText);
         if (json.mode === "async" && json.jobId) {
           return { mode: "async", jobId: json.jobId, fileName: finalFileName };
         }
       }
 
       // Synchronous stream response
-      const resultBlob = await res.blob();
-      return { mode: "sync", blob: resultBlob, fileName: finalFileName };
+      return { mode: "sync", blob: xhrRes.blob, fileName: finalFileName };
     },
     onSuccess: (result) => {
       if (result.mode === "sync") {
@@ -435,6 +754,7 @@ export function usePDFConversion() {
         setJobId(result.jobId);
         setJobStatus("QUEUED");
         setProgress(15);
+        jobStartedAtRef.current = Date.now();
         setActiveJob({ jobId: result.jobId, fileName: result.fileName });
       }
     },

@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useImageConversionStore, ImageMeta } from "@/app/store/useImageConversionStore";
 import { ImageConverterFormValues } from "@/app/lib/schemas/imageConverterSchema";
+import { IMAGE_FORMAT_OPTIONS } from "@/app/utils/vars";
 
 interface ActiveImageJob {
   jobId: string;
@@ -104,6 +105,18 @@ export function useImageConversion() {
 
       const activeFile = files[selectedIndex] || files[0] || null;
 
+      // Resolve the endpoint + output extension from the central format registry so
+      // tool formats (e.g. "compress-image") hit their dedicated route instead of
+      // always POSTing to /api/image/convert.
+      const formatDef = IMAGE_FORMAT_OPTIONS.find(
+        (f) => f.id === values.selectedFormatId,
+      );
+      const endpoint = formatDef?.endpoint ?? "/api/image/convert";
+      const outputExtension =
+        values.selectedFormatId === "compress-image"
+          ? "jpg"
+          : values.selectedFormatId;
+
       const optionsPayload = {
         targetFormat: values.selectedFormatId,
         quality: values.quality,
@@ -122,7 +135,7 @@ export function useImageConversion() {
       files.forEach((f) => formData.append("files", f));
       formData.append("options", JSON.stringify(optionsPayload));
 
-      const res = await fetch("/api/image/convert", {
+      const res = await fetch(endpoint, {
         method: "POST",
         body: formData,
         credentials: "include",
@@ -150,7 +163,7 @@ export function useImageConversion() {
           const isZip = files.length > 1;
           const finalName = isZip
             ? "converted_images.zip"
-            : `converted_${json.jobId}.${values.selectedFormatId}`;
+            : `converted_${json.jobId}.${outputExtension}`;
           return { mode: "async", jobId: json.jobId, fileName: finalName, isZip };
         } else if (json.error) {
           throw new Error(json.error);
@@ -165,7 +178,9 @@ export function useImageConversion() {
       const baseName = activeFile
         ? activeFile.name.substring(0, activeFile.name.lastIndexOf("."))
         : "converted";
-      const finalName = isZip ? "converted_images.zip" : `${baseName}.${values.selectedFormatId}`;
+      const finalName = isZip
+        ? "converted_images.zip"
+        : `${baseName}.${outputExtension}`;
 
       // Extract image dimensions safely for non-zip
       let meta: ImageMeta | null = null;

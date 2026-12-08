@@ -3,18 +3,14 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
-    middlewareClientMaxBodySize: "250mb",
+    middlewareClientMaxBodySize: "10mb",
     serverActions: {
-      bodySizeLimit: "250mb",
+      bodySizeLimit: "10mb",
     },
   },
   // Decoupled from heavy backend-only packages - Next.js is pure frontend presentation layer
   serverExternalPackages: [],
-  allowedDevOrigins: [
-    "threefold-expand-unclasp.ngrok-free.dev",
-    "*.ngrok-free.dev",
-    "*.ngrok.io",
-  ],
+  allowedDevOrigins: ["threefold-expand-unclasp.ngrok-free.dev", "*.ngrok-free.dev", "*.ngrok.io"],
   async headers() {
     return [
       {

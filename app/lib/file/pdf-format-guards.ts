@@ -91,3 +91,58 @@ export async function verifyPdfMagicBytes(file: File): Promise<boolean> {
     return false;
   }
 }
+
+export interface PdfSourceFilter {
+  accept: string;
+  exts: readonly string[];
+  label: string;
+}
+
+export const PDF_SOURCE_FILTERS: Record<string, PdfSourceFilter> = {
+  pdf: {
+    accept: ".pdf,application/pdf",
+    exts: ["pdf"],
+    label: "PDF (.pdf)",
+  },
+  docx: {
+    accept: ".doc,.docx,.odt,.rtf",
+    exts: ["doc", "docx", "odt", "rtf"],
+    label: "Word (.docx, .doc, .odt, .rtf)",
+  },
+  xlsx: {
+    accept: ".xls,.xlsx,.csv,.ods",
+    exts: ["xls", "xlsx", "csv", "ods"],
+    label: "Excel / CSV (.xlsx, .xls, .csv, .ods)",
+  },
+  pptx: {
+    accept: ".ppt,.pptx,.odp",
+    exts: ["ppt", "pptx", "odp"],
+    label: "PowerPoint (.pptx, .ppt, .odp)",
+  },
+  images: {
+    accept: "image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tiff,.svg",
+    exts: ["jpg", "jpeg", "png", "webp", "gif", "bmp", "tif", "tiff", "svg"],
+    label: "Images (JPG, PNG, WebP, SVG)",
+  },
+  markup: {
+    accept: ".md,.markdown,.html,.htm,.txt",
+    exts: ["md", "markdown", "html", "htm", "txt"],
+    label: "Markdown / HTML / Text (.md, .html, .txt)",
+  },
+};
+
+/**
+ * Strictly validates that a file matches the currently selected Source in PDF Studio.
+ */
+export function matchesPdfSource(
+  file: File | { name: string; type?: string },
+  sourceId: string
+): boolean {
+  const filter = PDF_SOURCE_FILTERS[sourceId] ?? PDF_SOURCE_FILTERS.pdf;
+  if (sourceId === "pdf") return isPdfFile(file);
+  const ext = file.name.split(".").pop()?.toLowerCase() || "";
+  if (sourceId === "images" && file.type?.toLowerCase().startsWith("image/")) {
+    return true;
+  }
+  return filter.exts.includes(ext);
+}

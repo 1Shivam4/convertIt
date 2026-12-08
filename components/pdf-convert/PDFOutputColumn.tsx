@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Download,
   AlertCircle,
-  Loader2,
   XCircle,
   FileText,
   Sparkles,
@@ -15,13 +14,18 @@ import {
   ArrowRight,
   ShieldCheck,
 } from "lucide-react";
+import { SpinnerLoader } from "@/lib/components/ui/loaders";
 import { toast } from "sonner";
 import { usePDFConversionStore } from "@/app/store/usePDFConversionStore";
 import { formatFileSize } from "@/app/lib/plans";
 import { PDF_FORMAT_OPTIONS } from "@/app/utils/vars";
 import { triggerBrowserDownload } from "@/app/lib/utils/download";
 
-export default function PDFOutputColumn() {
+interface PDFOutputColumnProps {
+  onRetry?: () => void;
+}
+
+export default function PDFOutputColumn({ onRetry }: PDFOutputColumnProps = {}) {
   const {
     stage,
     file,
@@ -96,41 +100,32 @@ export default function PDFOutputColumn() {
     : 0;
 
   return (
-    <section className="h-full flex flex-col min-h-0 studio-card p-4 sm:p-5 overflow-hidden">
-      {/* ── Header ────────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-3 shrink-0 pb-3 sm:pb-4 border-b border-border">
-        <div className="studio-badge-step">
-          <RotateCcw className="w-4 h-4" />
-        </div>
-        <div>
-          <h2 className="studio-step-title">3. Output</h2>
-          <p className="studio-step-subtitle">Your converted document will appear here</p>
-        </div>
-      </div>
-
-      {/* ── Scrollable Body ────────────────────────────────────────────── */}
-      <div className="flex-1 min-h-0 overflow-y-auto studio-scrollbar pt-3 space-y-4">
+    <section className="h-full flex flex-col min-h-0 studio-card p-6 sm:p-8 overflow-y-auto studio-scrollbar items-center justify-center">
+      {/* ── Centered Single-Screen Body ─────────────────────────────────── */}
+      <div className="w-full max-w-lg space-y-4">
         {/* State: CONVERTING / PROCESSING */}
         {stage === "converting" && (
           <div className="p-6 rounded-2xl bg-card border border-border text-center space-y-4 animate-in fade-in shadow-sm">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-red-600/15 border border-red-500/30 flex items-center justify-center text-red-500 animate-pulse">
-              <Loader2 className="w-7 h-7 animate-spin" />
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-red-600/15 border border-red-500/30 flex items-center justify-center text-red-500">
+              <SpinnerLoader size="md" />
             </div>
 
             <div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 text-[10px] font-semibold mb-2">
                 <span>
-                  ⚡ {jobStatus ? `BullMQ Queue: ${jobStatus}` : "High-Speed Engine"}
+                  ⚡ {jobStatus ? `Queue: ${jobStatus}` : progress > 0 && progress < 75 ? "Uploading" : "Processing"}
                 </span>
                 {jobId && <span className="font-mono text-muted-foreground">({jobId.slice(0, 8)})</span>}
               </div>
 
               <h4 className="text-base font-bold text-foreground">
                 {jobStatus === "QUEUED"
-                  ? "Queued in BullMQ worker..."
+                  ? "Queued in background worker..."
                   : jobStatus === "PROCESSING"
                   ? "Worker processing document..."
-                  : "Converting document..."}
+                  : progress > 0 && progress < 75
+                  ? `Uploading document (${Math.min(100, Math.round((progress / 70) * 100))}%)...`
+                  : "Processing document on server..."}
               </h4>
 
               <p className="text-xs text-muted-foreground mt-1">
@@ -200,47 +195,47 @@ export default function PDFOutputColumn() {
                 <span>Download Converted File</span>
               </button>
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={resetConversion}
-                  className="py-2 px-3 rounded-lg bg-secondary hover:bg-secondary/80 text-xs font-semibold text-foreground border border-border transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Convert Another</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleCopyLink}
-                  className="py-2 px-3 rounded-lg bg-secondary hover:bg-secondary/80 text-xs font-semibold text-foreground border border-border transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <LinkIcon className="w-3.5 h-3.5" />
-                  <span>Share Studio</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={resetAll}
+                className="w-full py-2.5 px-3 rounded-xl bg-secondary hover:bg-secondary/80 text-xs font-semibold text-foreground border border-border transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Convert Another</span>
+              </button>
             </div>
           </div>
         )}
 
         {/* State: ERROR */}
         {stage === "error" && (
-          <div className="p-5 rounded-2xl bg-red-500/10 border border-red-500/30 space-y-3 animate-in fade-in">
-            <div className="flex items-center gap-3 text-red-500">
-              <AlertCircle className="w-5 h-5 shrink-0" />
-              <h4 className="text-sm font-bold text-foreground">Conversion Failed</h4>
+          <div className="p-6 rounded-2xl bg-red-500/10 border border-red-500/30 space-y-4 animate-in fade-in text-center">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-500">
+              <AlertCircle className="w-6 h-6" />
             </div>
-            <p className="text-xs text-red-600 dark:text-red-300 leading-relaxed">
-              {error || "An error occurred during conversion. Please check your options and retry."}
-            </p>
-            <button
-              type="button"
-              onClick={resetConversion}
-              className="w-full py-2 px-3 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Retry Conversion</span>
-            </button>
+            <div className="space-y-1">
+              <h4 className="text-base font-bold text-foreground">Conversion Failed</h4>
+              <p className="text-xs text-red-600 dark:text-red-300 leading-relaxed">
+                {error || "An error occurred during conversion. Please check your options and retry."}
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => (onRetry ? onRetry() : resetConversion())}
+                className="py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Try Again</span>
+              </button>
+              <button
+                type="button"
+                onClick={resetConversion}
+                className="py-2.5 px-3 rounded-xl bg-secondary hover:bg-secondary/80 text-foreground font-semibold text-xs border border-border transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span>Back to Files</span>
+              </button>
+            </div>
           </div>
         )}
 

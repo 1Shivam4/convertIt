@@ -366,7 +366,7 @@ export const PDF_FORMAT_OPTIONS: PDFFormatOption[] = [
     category: "tools",
     description: "Standardize PDF for long-term ISO digital archiving",
     iconName: "Shield",
-    endpoint: "/api/pdf/convert?target=/forms/pdfengines/convert",
+    endpoint: "/api/pdf/pdfa",
   },
   {
     id: "rotate",

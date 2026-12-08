@@ -3,9 +3,13 @@ import { z } from "zod";
 export const pdfConverterSchema = z
   .object({
     selectedFormatId: z.string().min(1, "Please select a conversion format"),
+    compressionLevel: z.enum(["extreme", "recommended", "low"]).optional(),
+    compressionPercent: z.number().min(10).max(90).optional(),
     rotateAngle: z.enum(["90", "180", "270"]),
     pdfaVersion: z.enum(["PDF/A-1b", "PDF/A-2b", "PDF/A-3b"]),
     password: z.string(),
+    splitMode: z.enum(["range", "every_n", "each_page"]).optional(),
+    splitEveryN: z.number().min(1).max(500).optional(),
     splitSpan: z.string().optional(),
     // Watermark tool — text rendered as diagonal overlay on the PDF
     watermarkText: z.string().optional(),
@@ -20,6 +24,9 @@ export const pdfConverterSchema = z
     fit: z.enum(["contain", "cover"]).optional(),
     // Edit PDF JSON operations string
     editOperationsJson: z.string().optional(),
+    // Stamp PDF options
+    stampOpacity: z.number().min(0.1).max(1).optional(),
+    stampPosition: z.enum(["c", "tl", "tr", "bl", "br"]).optional(),
   })
   .refine(
     (data) => {
@@ -38,7 +45,7 @@ export const pdfConverterSchema = z
   )
   .refine(
     (data) => {
-      if (data.selectedFormatId === "split") {
+      if (data.selectedFormatId === "split" && (data.splitMode ?? "range") === "range") {
         return Boolean(data.splitSpan && data.splitSpan.trim().length > 0);
       }
       return true;
