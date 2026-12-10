@@ -1,175 +1,26 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useJobStatus } from "@/app/hooks/useJobStatus";
 import { usePDFConversionStore } from "@/app/store/usePDFConversionStore";
 import { PDF_FORMAT_OPTIONS } from "@/app/utils/vars";
 import { rotatePDFPages, deletePDFPages, extractPDFPages, mergePDFDocuments, splitPDFIntoChunks } from "@/app/lib/pdf/pdfLibUtils";
 import { renderPdfPagesToImages, extractPdfText } from "@/app/lib/pdf/pdfToImageUtils";
 import { PDFConverterFormValues } from "@/app/lib/schemas/pdfConverterSchema";
+import {
+  LARGE_FILE_UPLOAD_THRESHOLD_BYTES,
+  LARGE_FILE_OFFLOAD_TOOLS,
+  requestPresignedUpload,
+  putFileToStorageWithProgress,
+  buildPDFJobOptions,
+} from "@/app/lib/pdf/pdfUploadOffload";
+import { apiRequest, apiPostFormForBlob } from "@/app/lib/api/client";
 
 interface ActiveJob {
   jobId: string;
   fileName: string;
-}
-
-function uploadFormDataWithProgress(
-  url: string,
-  formData: FormData,
-  signal: AbortSignal,
-  onUploadPercent: (pct: number) => void
-): Promise<{ status: number; contentType: string; blob: Blob }> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", url);
-    xhr.responseType = "blob";
-
-    const onAbort = () => xhr.abort();
-    if (signal.aborted) {
-      reject(new DOMException("Aborted", "AbortError"));
-      return;
-    }
-    signal.addEventListener("abort", onAbort, { once: true });
-
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        onUploadPercent(Math.round((event.loaded / event.total) * 100));
-      }
-    };
-
-    xhr.onload = () => {
-      signal.removeEventListener("abort", onAbort);
-      const contentType = xhr.getResponseHeader("content-type") || "";
-      resolve({ status: xhr.status, contentType, blob: xhr.response });
-    };
-
-    xhr.onerror = () => {
-      signal.removeEventListener("abort", onAbort);
-      reject(new Error("Network error while uploading document."));
-    };
-
-    xhr.onabort = () => {
-      signal.removeEventListener("abort", onAbort);
-      reject(new DOMException("Aborted", "AbortError"));
-    };
-
-    xhr.send(formData);
-  });
-}
-
-// Documents above this size skip the Next.js proxy entirely: the browser PUTs the
-// bytes straight into the bucket and the API only orchestrates the job.
-const LARGE_FILE_UPLOAD_THRESHOLD_BYTES = 50 * 1024 * 1024;
-
-// Tools the background worker can run against a bucket-staged file.
-const LARGE_FILE_OFFLOAD_TOOLS = new Set<string>([
-  "compress",
-  "rotate",
-  "flatten",
-  "pdfa",
-  "encrypt",
-  "decrypt",
-  "watermark",
-  "split",
-  "stamp",
-]);
-
-interface PresignedUpload {
-  uploadUrl: string;
-  fileKey: string;
-}
-
-async function requestPresignedUpload(file: File): Promise<PresignedUpload> {
-  const res = await fetch("/api/v1/storage/presign", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      filename: file.name,
-      size: file.size,
-      mimeType: file.type || "application/octet-stream",
-    }),
-  });
-
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(detail || `Could not prepare the direct upload (status ${res.status}).`);
-  }
-
-  const json = await res.json();
-  const uploadUrl: string = json.uploadUrl || json.upload_url || "";
-  const fileKey: string = json.fileKey || json.file_key || "";
-  if (!uploadUrl || !fileKey) {
-    throw new Error("Storage did not return an upload URL. Please retry.");
-  }
-  return { uploadUrl, fileKey };
-}
-
-function putFileToStorageWithProgress(
-  url: string,
-  file: File,
-  signal: AbortSignal,
-  onUploadPercent: (pct: number) => void
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url);
-    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
-
-    const onAbort = () => xhr.abort();
-    if (signal.aborted) {
-      reject(new DOMException("Aborted", "AbortError"));
-      return;
-    }
-    signal.addEventListener("abort", onAbort, { once: true });
-
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        onUploadPercent(Math.round((event.loaded / event.total) * 100));
-      }
-    };
-
-    xhr.onload = () => {
-      signal.removeEventListener("abort", onAbort);
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve();
-        return;
-      }
-      reject(
-        new Error(
-          `Direct upload to storage failed (status ${xhr.status}). Verify the bucket CORS rules allow PUT from this origin.`
-        )
-      );
-    };
-
-    xhr.onerror = () => {
-      signal.removeEventListener("abort", onAbort);
-      reject(new Error("Network error while uploading to storage. Verify the bucket CORS rules."));
-    };
-
-    xhr.onabort = () => {
-      signal.removeEventListener("abort", onAbort);
-      reject(new DOMException("Aborted", "AbortError"));
-    };
-
-    xhr.send(file);
-  });
-}
-
-// Only the option values the worker understands are forwarded; large in-memory
-// payloads and client-only fields stay in the browser.
-function buildPDFJobOptions(
-  values: PDFConverterFormValues,
-  stampFileKey?: string
-): Record<string, unknown> {
-  const options: Record<string, unknown> = { ...values };
-  delete options.htmlContent;
-  delete options.markdownContent;
-  delete options.editOperationsJson;
-  if (stampFileKey) {
-    options.stampFileKey = stampFileKey;
-  }
-  return options;
 }
 
 type ConversionResult =
@@ -200,26 +51,8 @@ export function usePDFConversion() {
   const jobStartedAtRef = useRef<number>(0);
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  // ── 1. TanStack Query: Background Job Status Poller ────────────────────────
-  const { data: jobStatusData, error: jobPollError } = useQuery({
-    queryKey: ["pdf-job-status", activeJob?.jobId],
-    queryFn: async ({ signal }) => {
-      if (!activeJob?.jobId) return null;
-      const res = await fetch(`/api/jobs/${activeJob.jobId}/status`, { signal });
-      if (!res.ok) {
-        throw new Error("Failed to retrieve background conversion status.");
-      }
-      return res.json();
-    },
-    enabled: Boolean(activeJob?.jobId),
-    retry: 2,
-    refetchInterval: (query) => {
-      const status = query.state.data?.status;
-      if (status === "COMPLETED" || status === "FAILED") return false;
-      return 1200; // Poll every 1.2s while QUEUED or PROCESSING
-    },
-    refetchIntervalInBackground: true,
-  });
+  // ── 1. Real-Time SSE Job Status (with polling fallback) ────────────────────
+  const { data: jobStatusData, error: jobPollError } = useJobStatus(activeJob?.jobId ?? null);
 
   // Handle updates & stall/timeout detection from background query polling
   useEffect(() => {
@@ -604,7 +437,7 @@ export function usePDFConversion() {
 
         setProgress(2);
 
-        const presigned = await requestPresignedUpload(workingFile);
+        const presigned = await requestPresignedUpload(workingFile, controller.signal);
         await putFileToStorageWithProgress(
           presigned.uploadUrl,
           workingFile,
@@ -620,7 +453,7 @@ export function usePDFConversion() {
           if (!stampFile) {
             throw new Error("Please upload a Stamp PDF file in settings.");
           }
-          const stampPresign = await requestPresignedUpload(stampFile);
+          const stampPresign = await requestPresignedUpload(stampFile, controller.signal);
           await putFileToStorageWithProgress(
             stampPresign.uploadUrl,
             stampFile,
@@ -634,32 +467,16 @@ export function usePDFConversion() {
 
         setProgress(80);
 
-        const jobRes = await fetch("/api/v1/jobs", {
+        const jobJson = await apiRequest<Record<string, string>>("/api/v1/jobs", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+          body: {
             fileKey: presigned.fileKey,
             targetFormat: values.selectedFormatId,
             type: "pdf",
             options: buildPDFJobOptions(values, stampFileKey),
-          }),
+          },
           signal: controller.signal,
         });
-
-        if (!jobRes.ok) {
-          const errBody = await jobRes.text().catch(() => "");
-          let detail = `status ${jobRes.status}`;
-          try {
-            const parsed = JSON.parse(errBody);
-            if (parsed.error) detail = parsed.error;
-            else if (parsed.message) detail = parsed.message;
-          } catch {
-            if (errBody && errBody.length < 250) detail = errBody;
-          }
-          throw new Error(`Failed to queue the large document: ${detail}`);
-        }
-
-        const jobJson = await jobRes.json();
         const jobId: string = jobJson.jobId || jobJson.job_id || jobJson.id || "";
         if (!jobId) {
           throw new Error("The server did not return a background job id.");
@@ -706,30 +523,15 @@ export function usePDFConversion() {
       }
 
       setProgress(2);
-      const xhrRes = await uploadFormDataWithProgress(
-        requestUrl,
-        formData,
-        controller.signal,
-        (uploadPct) => {
+      const xhrRes = await apiPostFormForBlob(requestUrl, formData, {
+        signal: controller.signal,
+        onUploadProgress: (uploadPct) => {
           const scaled = Math.max(2, Math.min(70, Math.round(uploadPct * 0.7)));
           setProgress(scaled);
-        }
-      );
+        },
+      });
 
       setProgress(75);
-
-      if ((xhrRes.status < 200 || xhrRes.status >= 300) && xhrRes.status !== 202) {
-        const errText = await xhrRes.blob.text().catch(() => "Conversion failed");
-        let msg = errText;
-        try {
-          const parsed = JSON.parse(errText);
-          if (parsed.error) msg = parsed.error;
-          else if (parsed.message) msg = parsed.message;
-        } catch {
-          if (errText && errText.length < 250) msg = errText;
-        }
-        throw new Error(msg || `Server error (status ${xhrRes.status})`);
-      }
 
       const baseName = workingFile.name.substring(0, workingFile.name.lastIndexOf(".")) || workingFile.name;
       const finalFileName = `${baseName}${formatDef.extension}`;
